@@ -36,7 +36,7 @@ static class Translations
 
     // Its lines end in CRLF, as Notepad writes them, the English table's included.
     public static string ExampleText() => string.Join("\r\n", [
-        "// An example: every text of Spire Mod Manager, in English. This file is never loaded.",
+        "// An example: every text of Mod Menu, in English. This file is never loaded.",
         "// To translate: copy it, name the copy with your language's code from the list below (zhs.json for Simplified",
         "// Chinese), and translate the texts on the right. Keep the keys on the left, {placeholders} and [tags] as they are.",
         "// Plural forms ({count:plural:mod|mods}) don't work here; a text with one shows in English. Word it to fit any number.",

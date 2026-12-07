@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
-    <AssemblyName>SpireModManager</AssemblyName>
+    <AssemblyName>Sts2ModMenu</AssemblyName>
     <RootNamespace>SpireModManager</RootNamespace>
     <Nullable>enable</Nullable>
     <!-- Nullable annotations go into the dll for the public API only: nothing reads them on our internals at run

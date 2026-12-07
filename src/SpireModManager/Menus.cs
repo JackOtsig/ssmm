@@ -47,7 +47,7 @@ static class Menus
     public const string MarkName = "SpireModManagerMark";
     const float MarkFromBottom = 48;
 
-    // A small, faint "Spire Mod Manager" under the buttons of our game-style popups, so players can tell where they
+    // A small, faint "Mod Menu" under the buttons of our game-style popups, so players can tell where they
     // come from. Anchored inside the popup's art, once per popup.
     public static void Mark(Control popup)
     {

@@ -15,32 +15,32 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-const string ModId = "SpireModManager";
+const string ModId = "Sts2ModMenu", Source = "SpireModManager"; // Source: upstream's folder and project name, kept so its changes merge
 var Steam = SteamApps(); // the Steam library with the game
 if (!Directory.Exists(Path.Combine(Steam, "common", "Slay the Spire 2")))
     return Fail($"Slay the Spire 2 isn't in {Steam}. Set the environment variable "
         + @"STS2_STEAMAPPS to the steamapps folder of the library that has it, for example D:\SteamLibrary\steamapps (CONTRIBUTING.md, ""What you need"").");
 var root = ScriptDir();
 var installDir = Path.Combine(Steam, "common", "Slay the Spire 2", "mods", ModId);
-var project = Path.Combine(root, "src", ModId, ModId + ".csproj");
+var project = Path.Combine(root, "src", Source, Source + ".csproj");
 var outDir = Path.Combine(root, "out");
 var dist = args.Contains("--dist");
 
 // The version a --dist build carries, the one on the Workshop. Raised by hand for each upload; it never
 // changes on its own, and dev builds keep their own number below.
-const string ReleaseVersion = "0.2.3";
+const string ReleaseVersion = "0.1.0";
 
 var manifest = new JsonObject
 {
     ["id"] = ModId,
     ["pck_name"] = ModId,
-    ["name"] = "Spire Mod Manager",
-    ["author"] = "symphony",
-    ["description"] = "Organize mods into categories, save profiles, set the load order and add notes and tags. " +
-        "Relaunch the game in place to apply changes.",
+    ["name"] = "Mod Menu",
+    ["author"] = "Jack",
+    ["description"] = "Replaces the modding page: mod settings, a control panel to run what your mods offer, profiles, categories and load order. " +
+        "Based on Spire Mod Manager by symphony (MIT).",
     // Dev builds: above the Workshop's ReleaseVersion, or the game loads the Workshop copy instead (RELEASING.md, step 9).
     // The last number goes up by one with each install to the game; after the next release, the version after it.
-    ["version"] = "0.2.4-dev.0",
+    ["version"] = "0.1.1-dev.0",
     ["has_pck"] = true,
     ["has_dll"] = true,
     ["affects_gameplay"] = false,
@@ -55,8 +55,8 @@ if (dist)
 // next change could take out what this release's mods were built against, and nothing would notice.
 if (dist && !args.Contains("--unshipped-api"))
 {
-    var unshippedApi = File.ReadAllLines(Path.Combine(root, "src", ModId, "PublicAPI.Unshipped.txt")).Count(l => l.Trim() is { Length: > 0 } line && !line.StartsWith('#'));
-    var lastRow = File.ReadAllLines(Path.Combine(root, "src", ModId, "Api", "VERSIONS.md")).LastOrDefault(l => Regex.IsMatch(l, @"^\|\s*\d+\s*\|"));
+    var unshippedApi = File.ReadAllLines(Path.Combine(root, "src", Source, "PublicAPI.Unshipped.txt")).Count(l => l.Trim() is { Length: > 0 } line && !line.StartsWith('#'));
+    var lastRow = File.ReadAllLines(Path.Combine(root, "src", Source, "Api", "VERSIONS.md")).LastOrDefault(l => Regex.IsMatch(l, @"^\|\s*\d+\s*\|"));
     if (unshippedApi > 0 || lastRow?.Contains("unreleased", StringComparison.OrdinalIgnoreCase) == true)
         return Fail($"the API isn't shipped yet ({unshippedApi} line(s) in PublicAPI.Unshipped.txt, VERSIONS.md's last row: {lastRow?.Trim()}): "
             + "move them to PublicAPI.Shipped.txt and write this release in that row first (docs/dev/RELEASING.md, step 1); "

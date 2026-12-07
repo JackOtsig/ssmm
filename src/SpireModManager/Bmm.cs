@@ -52,10 +52,13 @@ static class Bmm
     public static bool Ticked => TickedCopy(ModId) != null;
 
     // Both managers ticked (LoadOrder's banner says so); profiles keep ours on, but the player can untick its row.
-    public static bool BothTicked => Ticked && TickedCopy(ModEntry.ModId) != null;
+    public static bool BothTicked => (Ticked || TickedCopy(OriginalId) != null) && TickedCopy(ModEntry.ModId) != null;
+
+    // Spire Mod Manager, which this mod is a fork of: the two change the same page.
+    public const string OriginalId = "SpireModManager";
 
     // The mod managers we know of that are ticked, ours first: what the banner's card names.
-    public static IEnumerable<Mod> TickedManagers() => new[] { ModEntry.ModId, ModId }.Select(TickedCopy).OfType<Mod>();
+    public static IEnumerable<Mod> TickedManagers() => new[] { ModEntry.ModId, ModId, OriginalId }.Select(TickedCopy).OfType<Mod>();
 
     // A copy of a mod that's ticked, any of them where it's installed more than once (the one Find prefers if it is);
     // null for none.

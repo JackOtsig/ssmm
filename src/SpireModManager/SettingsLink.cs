@@ -17,7 +17,7 @@ namespace SpireModManager;
 // registered. Main thread only, as both libraries' registries are.
 static class SettingsLink
 {
-    public enum Library { RitsuLib, BaseLib }
+    public enum Library { RitsuLib, BaseLib, ModMenu }
 
     // What the button opens: RitsuLib's (mod id, page id), or BaseLib's registry key.
     public sealed record Target(Library Library, string Key, string? PageId);
@@ -80,6 +80,9 @@ static class SettingsLink
         var id = mod.manifest?.id;
         if (id == null)
             return null;
+        // 0. Its settings here (ModPages).
+        if (ModPages.For(mod) is { Settings.Count: > 0 })
+            return new Target(Library.ModMenu, id, null);
         // 1. Its own RitsuLib page: one its own code registered.
         var pages = Ritsu.Pages();
         if (pages.FirstOrDefault(p => p.Source is { } source && OwnerOf(source) == mod) is { } own)
@@ -163,6 +166,9 @@ static class SettingsLink
                     break;
                 case Library.BaseLib:
                     Base.Open(target, page, list);
+                    break;
+                case Library.ModMenu when ModPages.For(mod) is { } own:
+                    ControlPanel.ShowSettings(page, own);
                     break;
             }
             Log.Info($"[{ModEntry.ModId}] Opened {mod.manifest?.id}'s settings ({target.Library})");

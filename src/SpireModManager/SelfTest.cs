@@ -282,6 +282,7 @@ static partial class SelfTest
             await Step(() => TestWorkshopHead(menu, screen, outDir));
             await Step(() => TestOtherModPanel(menu, screen, content, outDir));
             await Step(() => TestSettingsButton(menu, screen, content, outDir));
+            await Step(() => TestControlPanel(menu, screen, outDir));
             await Step(() => TestGameChanges(menu, screen, content, outDir));
             await Step(() => TestModifiedContent(menu, screen, content, outDir));
             await Step(() => TestBulkEdit(menu, screen, content, outDir));
@@ -685,7 +686,7 @@ static partial class SelfTest
         var stand = new Control();
         var line = ModEntry.ShowNeedsUpdate(stand);
         Check("the needs-update line: its text, once, above the game's list and info panel",
-            line.Text == "Spire Mod Manager is incompatible with this game version, or may require an update" && ModEntry.ShowNeedsUpdate(stand) == line
+            line.Text == "Mod Menu is incompatible with this game version, or may require an update" && ModEntry.ShowNeedsUpdate(stand) == line
             && stand.GetChildCount() == 1 && line.Position.Y + line.Size.Y <= 83, $"{line.Text} at {line.Position}, {line.Size}");
         stand.Free();
     }
@@ -972,7 +973,7 @@ static partial class SelfTest
     static void MadeUpFailure() => MadeUpThrow();
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    static void MadeUpThrow() => throw new InvalidOperationException("Spire Mod Manager dev run (--crash): a made-up failed start");
+    static void MadeUpThrow() => throw new InvalidOperationException("Mod Menu dev run (--crash): a made-up failed start");
 
     // --crash-culprit: Test Fixes' stand-in asking Harmony for a patch it refuses (an inherited method), as Hornet's did
     static void CulpritFailure() => Fixes.Install(typeof(InheritingCard));
@@ -1184,9 +1185,9 @@ static partial class SelfTest
     const string LoadsAlso = "{other} is also enabled - only this copy will be loaded";
     const string LoadsAfter = "Loads on relaunch, in place of {other}";
     const string FailedOther = "This mod shares an ID with {other}";
-    const string NotApplied = "Spire Mod Manager couldn't choose which copy was loaded. If the game is on a different version, Spire Mod Manager may need to be updated.";
+    const string NotApplied = "Mod Menu couldn't choose which copy was loaded. If the game is on a different version, Mod Menu may need to be updated.";
     const string OtherEnabled = "{other} is the enabled copy";
-    const string RelaunchSelfOff = "Spire Mod Manager (this mod) will be disabled on relaunch. To use it again, enable it on the vanilla modding page, "
+    const string RelaunchSelfOff = "Mod Menu (this mod) will be disabled on relaunch. To use it again, enable it on the vanilla modding page, "
         + "and it will load after the next restart.";
     const string NewCopyOff = "A copy of {mods} was recently installed, and is disabled";
 
@@ -1301,7 +1302,7 @@ static partial class SelfTest
         Menus.Mark(popup);
         var again = popup.FindChildren(Menus.MarkName + "*", "", true, false).Count;
         Check($"{which}: marking again adds none", again == marks.Count, $"{marks.Count} before, {again} after");
-        Check($"{which}: marked \"Spire Mod Manager\", once, shown", marks is [{ Text: "Spire Mod Manager" } shown]
+        Check($"{which}: marked \"Mod Menu\", once, shown", marks is [{ Text: "Mod Menu" } shown]
             && shown.IsVisibleInTree() && shown.Size.X > 0 && shown.Size.Y > 0 && shown.GetThemeColor("font_color").A >= 0.3f,
             string.Join(", ", marks.Select(m => $"{m.Name} \"{m.Text}\" shown {m.IsVisibleInTree()}, size {m.Size}")));
         if (marks.FirstOrDefault() is not { } mark)

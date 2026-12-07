@@ -100,6 +100,7 @@ static class CategoryList
         mainMenu.Name = Layout.MainMenuName;
         loadOrder = ModEntry.AddButton(screen, "SPIRE_MOD_MANAGER.LOAD_ORDER", new Vector2(200, 70), () => Switch(false));
         loadOrder.Name = "SpireModManagerLoadOrderToggle";
+        ModEntry.AddButton(screen, "SPIRE_MOD_MANAGER.CONTROL_PANEL", new Vector2(200, 70), () => ControlPanel.Show(screen)).Name = ControlPanel.ButtonName;
         // Labels for the saved view.
         PageLinkText(vanilla);
         Label(loadOrder, Store.Data.LoadOrderView ? "SPIRE_MOD_MANAGER.BACK" : "SPIRE_MOD_MANAGER.LOAD_ORDER");
@@ -134,7 +135,7 @@ static class CategoryList
 
     public const int PageLinkSize = 18;
 
-    // Its words for the page now shown: "Go to vanilla modding page" on ours, "Go to Spire Mod Manager page" on the
+    // Its words for the page now shown: "Go to vanilla modding page" on ours, "Go to Mod Menu page" on the
     // game's. On ours, while a mod is installed twice from one source, its card says how that page's tickbox treats
     // the copies; on the game's, no card (Jordan).
     static void PageLinkText(LinkButton? link)

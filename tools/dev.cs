@@ -57,7 +57,7 @@ var StableDir = FullDir(Env("STS2_STABLE_DIR", Path.Combine(Path.GetPathRoot(Gam
 var DevDir = stable ? StableDir : BetaDir;
 var WorkshopDir = Path.Combine(steamapps, "workshop", "content", "2868840");
 var BmmRepo = Env("STS2_BMM_REPO", @"C:\repos\gaming\slay the spire\bettermodmenu"); // Better Mod Menu's local-fix checkout (--bmm-local)
-const string ModId = "SpireModManager";
+const string ModId = "Sts2ModMenu";
 // The whole run, killed after this. The full suite takes 110-125 s from the game's start, windowed too (October 2026),
 // and grows with every check: this leaves it room on a slower PC, and a hung game is killed within 5 minutes, so the
 // next run (any repo's) gets the game.

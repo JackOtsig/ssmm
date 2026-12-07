@@ -217,7 +217,7 @@ static class Copies
     // only copy whose version reads.
     public enum Won { Higher, First, Readable }
 
-    // Of the ticked copies of one source the game left to load (a Mod each), the one Spire Mod Manager loads (PENDING
+    // Of the ticked copies of one source the game left to load (a Mod each), the one Mod Menu loads (PENDING
     // JORDAN, P4 and P5): of those whose version reads, the highest, the first by tieOrder among equals; none reads: the
     // first by tieOrder. gameVersion, given where a mod that loads needs the id with a minimum version: a copy the game
     // can't read ranks below every one it can, or that mod would fail with the game's DEPENDENCY_VERSION_INVALID. Shared

@@ -156,7 +156,8 @@ static class Layout
         var orderToggle = screen.GetNodeOrNull<Control>("SpireModManagerLoadOrderToggle");
         var leftEnd = PageLeft;
         var x = CornerX;
-        foreach (var (toggle, shown) in new[] { (mainMenu, Wide), (orderToggle, Wide) })
+        var controlPanel = screen.GetNodeOrNull<Control>(ControlPanel.ButtonName);
+        foreach (var (toggle, shown) in new[] { (mainMenu, Wide), (orderToggle, Wide), (controlPanel, view == View.Categories) })
         {
             if (toggle == null)
                 continue;

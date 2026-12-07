@@ -1,0 +1,33 @@
+using System.ComponentModel;
+using System.Text;
+using Godot;
+using MegaCrit.Sts2.Core.Debug;
+using MegaCrit.Sts2.Core.Modding;
+
+namespace SpireModManager;
+
+// Our own page, read as any mod's is (ModPages).
+static class ModMenuPage
+{
+    [DisplayName("Copy a mod report"), Description("Copies your game version, your mods and their errors, to paste when you ask for help.")]
+    public static string CopyReport()
+    {
+        DisplayServer.ClipboardSet(Report());
+        return "Copied. Paste it with Ctrl+V.";
+    }
+
+    [DisplayName("Open the log folder"), Description("The newest log is godot.log. Logs can show your Windows user name.")]
+    public static void OpenLogs() => OS.ShellOpen(Path.Combine(OS.GetUserDataDir(), "logs"));
+
+    public static string Report()
+    {
+        var text = new StringBuilder($"Slay the Spire 2 {ReleaseInfoManager.Instance.ReleaseInfo?.Version ?? "(unknown version)"}, {OS.GetName()}\n");
+        foreach (var mod in ModManager.Mods)
+        {
+            text.Append($"{mod.state}: {mod.manifest?.name} {mod.manifest?.version} ({mod.manifest?.id}, {mod.modSource}{(Compat.WorkshopId(mod) is { } item ? $" {item}" : "")})\n");
+            foreach (var error in mod.errors ?? [])
+                text.Append($"    {error.GetFormattedText()}\n");
+        }
+        return text.ToString();
+    }
+}

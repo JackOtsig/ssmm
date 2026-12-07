@@ -163,7 +163,7 @@ static class ModDetails
             plain.Disabled = !enabled;
         Hover.Tip(button, target == null ? Menus.Text("SPIRE_MOD_MANAGER.NO_SETTINGS_TIP")
             : failed ? Menus.Text("SPIRE_MOD_MANAGER.SETTINGS_FAILED_TIP")
-            : Menus.Format("SPIRE_MOD_MANAGER.SETTINGS_TIP", ("library", target.Library.ToString())));
+            : Menus.Format("SPIRE_MOD_MANAGER.SETTINGS_TIP", ("library", target.Library == SettingsLink.Library.ModMenu ? Menus.Text("SPIRE_MOD_MANAGER.PAGE_TITLE") : target.Library.ToString())));
     }
 
     // The name and its version (smaller, grey) on one line: a long name shrinks to TitleMinSize, then is cut with ".."

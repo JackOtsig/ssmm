@@ -192,7 +192,7 @@ static class SameIdLoad
             var (canary, why, plan, self) = Run(mods, ReadTicks, IsUs, live: IsLive(mods));
             (Canary, _plan, Self) = (canary, plan, self);
             if (!canary)
-                Log.Warn($"[{ModEntry.ModId}] Same ID: the game now loads mods differently ({why}); which copy of a mod installed twice loads can't be chosen until Spire Mod Manager is updated");
+                Log.Warn($"[{ModEntry.ModId}] Same ID: the game now loads mods differently ({why}); which copy of a mod installed twice loads can't be chosen until Mod Menu is updated");
         }
         catch (Exception e)
         {
@@ -469,7 +469,7 @@ static class SameIdLoad
         return read.Where(m => !beaten.ContainsKey(m));
     }
 
-    // Spire Mod Manager's step at launch, as the page takes it (Copies.Next's step 4): of the copies left to load (one Mod
+    // Mod Menu's step at launch, as the page takes it (Copies.Next's step 4): of the copies left to load (one Mod
     // per copy, its newest manifest as the page reads it, Copies.NewestOf: two manifests of one Workshop item are one
     // copy, and the one whose version counts is the one that loads), the ticked ones of the first ticked copy's source
     // (nothing is chosen across sources), and of those Copies.Best. Null when none is ticked: the game's own choice then.

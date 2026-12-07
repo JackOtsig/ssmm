@@ -424,7 +424,7 @@ static partial class SelfTest
         var ours = ModCards.Text(ModEntry.ModId) ?? "";
         var ourAlias = Store.InfoFor(ModEntry.ModId)?.Alias;
         Check("API cards: Text has the mod's own name and version, its category, never the player's alias",
-            ours.Contains("Spire Mod Manager") && ModEntry.Version is { } v && ours.Contains(v) && ours.Contains(Menus.Text("SPIRE_MOD_MANAGER.CATEGORY"))
+            ours.Contains("Mod Menu") && ModEntry.Version is { } v && ours.Contains(v) && ours.Contains(Menus.Text("SPIRE_MOD_MANAGER.CATEGORY"))
             && (ourAlias == null || !ours.Contains(ourAlias)), ours.Length > 300 ? ours[..300] : ours);
         Check("API cards: no card for a mod that isn't installed", ModCards.Text("SmmApiNotInstalled") == null);
 
@@ -440,7 +440,7 @@ static partial class SelfTest
             ModCards.Watch(trigger, "SmmTestLib");
             var repointed = await HoverCard(menu, trigger, SharedCards.CardName);
             Check("API cards: Watch makes a Label hoverable and shows the mod's card on hover; a second Watch points it at another mod",
-                hoverable && card.Contains("Spire Mod Manager") && card.Contains("symphony") && repointed.Contains("Test Framework") && !repointed.Contains("symphony"),
+                hoverable && card.Contains("Mod Menu") && card.Contains("symphony") && repointed.Contains("Test Framework") && !repointed.Contains("symphony"),
                 $"{(card.Length > 80 ? card[..80] : card)} / {(repointed.Length > 80 ? repointed[..80] : repointed)}");
 
             var underlined = links.MetaUnderlined;

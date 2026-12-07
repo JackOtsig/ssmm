@@ -28,7 +28,7 @@ static class Modal
             Close(open);
         if (Root() is not { } root)
             return null;
-        var layer = new CanvasLayer { Name = name, Layer = 85 };
+        var layer = new CanvasLayer { Name = name, Layer = 85, ProcessMode = Node.ProcessModeEnum.Always };
         root.AddChild(layer);
         var gone = Callable.From(() => Close(name));
         owner.Connect(Node.SignalName.TreeExiting, gone, (uint)GodotObject.ConnectFlags.OneShot);

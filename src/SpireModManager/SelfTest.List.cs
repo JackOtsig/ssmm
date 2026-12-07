@@ -121,7 +121,7 @@ static partial class SelfTest
             return;
         }
         Check("row shows alias beside the name, and the notepad mark", RowTitle(ModEntry.ModId).StartsWith("The Manager")
-            && RowTitle(ModEntry.ModId).Contains("Spire Mod Manager") && ours.GetNodeOrNull<Control>("SpireModManagerEditedMark") is { Visible: true },
+            && RowTitle(ModEntry.ModId).Contains("Mod Menu") && ours.GetNodeOrNull<Control>("SpireModManagerEditedMark") is { Visible: true },
             RowTitle(ModEntry.ModId));
         Check("no alias pencil on rows", !ours.HasNode("SpireModManagerPencil"));
         // The notepad marks notes: an alias alone (it shows beside the original name already) puts none.
@@ -377,16 +377,16 @@ static partial class SelfTest
         var notes = yours.GetNode<TextEdit>("Notes/Box");
         var titleText = panel.GetNode<RichTextLabel>("ModTitle").GetParsedText();
         Check("panel titles with the mod's own name, the version beside it (no v); the alias is in its field",
-            titleText.StartsWith("Spire Mod Manager") && Dependencies.Find(ModEntry.ModId)?.manifest?.version is { } version && titleText.TrimEnd().EndsWith(" " + version) && !titleText.Contains("v" + version)
+            titleText.StartsWith("Mod Menu") && Dependencies.Find(ModEntry.ModId)?.manifest?.version is { } version && titleText.TrimEnd().EndsWith(" " + version) && !titleText.Contains("v" + version)
             && Line("Alias").Text == "The Manager" && notes.Text == "Fixture note");
         Check("the panel's note field reads Note", yours.GetNode<Label>("Notes/Term/Label").Text == "Note", yours.GetNode<Label>("Notes/Term/Label").Text);
         var linkText = (panel.FindChild("SpireModManagerLink", true, false) as LinkButton)?.Text ?? "";
         Check("the source line: id (Local), then Enabled", panel.FindChild("SpireModManagerLink", true, false) is LinkButton { Disabled: true }
-            && linkText == "SpireModManager (Local)" && (panel.FindChild("SpireModManagerSource", true, false)?.FindChild("Status", true, false) as Label)?.Text == "Enabled", linkText);
+            && linkText == $"{ModEntry.ModId} (Local)" && (panel.FindChild("SpireModManagerSource", true, false)?.FindChild("Status", true, false) as Label)?.Text == "Enabled", linkText);
         Check("a local mod's source line links nowhere: no external-link mark, and no room kept for one",
             panel.FindChild("SpireModManagerLink", true, false) is LinkButton localLink && LinkMark.Rect(localLink) == null && localLink.CustomMinimumSize.X == 0);
         var headText = panel.GetNodeOrNull<RichTextLabel>("SpireModManagerHead")?.GetParsedText() ?? "";
-        Check("the head: author and compatibility; the details: description, then size", headText.Contains("Author: symphony") && headText.Contains("Compatibility:")
+        Check("the head: author and compatibility; the details: description, then size", headText.Contains("Author: Jack") && headText.Contains("Compatibility:")
             && !description.StartsWith("Enabled") && description.Contains("Size:") && !description.Contains("Compatibility"), $"{headText} / {description[..Math.Min(60, description.Length)]}");
         // Other keywords: right under Modified content, which a local mod (no Workshop tags) has right after Size (Jordan,
         // 23 Oct: the two swapped places), the hidden tags that find the mod as #name, in their order; the term in gold and
@@ -411,7 +411,7 @@ static partial class SelfTest
             && !keywordsRow.Contains("[color=") && keywordsRow.EndsWith("[/url]"), $"{keywordsRow} (Size's: {sizeRow})");
         // The term's tip (Jordan, 28 Oct), from its link; none for the keywords' own links.
         Check("Other keywords' term has a tip: what the keywords are", ModDetails.KeywordsTip(ModDetails.KeywordsTipMeta)
-            == "Searchable keywords added by Spire Mod Manager to help filter mods by their state" && ModDetails.KeywordsTip("htag:enabled") == null,
+            == "Searchable keywords added by Mod Menu to help filter mods by their state" && ModDetails.KeywordsTip("htag:enabled") == null,
             ModDetails.KeywordsTip(ModDetails.KeywordsTipMeta) ?? "none");
         var searchBox = screen.GetNode<LineEdit>("ModsBorder/SpireModManagerSearch");
         panelText.EmitSignal(RichTextLabel.SignalName.MetaClicked, "htag:enabled");
@@ -717,7 +717,7 @@ static partial class SelfTest
         }
         else
             Results.Add("SKIP a row's card near the bottom of the list: no row in full view");
-        Check("Vanilla View shows plain names", await WithVanillaView(screen, menu, () => RowTitle(ModEntry.ModId) == "Spire Mod Manager"));
+        Check("Vanilla View shows plain names", await WithVanillaView(screen, menu, () => RowTitle(ModEntry.ModId) == "Mod Menu"));
     }
 
     // A mod installed while the page is open (here: the game's own handler called again for a fixture mod):

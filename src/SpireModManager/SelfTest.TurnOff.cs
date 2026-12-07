@@ -472,7 +472,7 @@ static partial class SelfTest
         Check("the crash culprit's dialog: the game's message first, then that Test Fixes stopped the start (its code), that it can be turned off; "
             + "\"Disable Test Fixes and restart\" and Quit, no link",
             code.Body.StartsWith(LaunchGuard.GamesMessage(plain: true)) && code.Body.Contains("An error while loading Test Fixes has prevented the game from starting.")
-            && code.Body.Contains("Spire Mod Manager can disable Test Fixes and restart the game.") && Said(code) == "Disable Test Fixes and restart | no link",
+            && code.Body.Contains("Mod Menu can disable Test Fixes and restart the game.") && Said(code) == "Disable Test Fixes and restart | no link",
             $"{code.Body} || {Said(code)}");
         // Each rule's own line
         (Culprits.Culprit Culprit, string Says)[] lines =
@@ -494,7 +494,7 @@ static partial class SelfTest
         Check("the crash culprit's dialog: a line for each rule; a probe group and several updated mods named a line each, with \"Disable 2 mods and restart\" "
             + "(no Restore beside updated mods)",
             wrongLines.Count == 0 && group.Body.Contains("Errors while loading these mods have prevented the game from starting, and may be due to a recent game update:") && group.Body.Contains("  •  Test UI\n  •  Test Content")
-            && group.Body.Contains("Spire Mod Manager can disable them") && Said(group) == "Disable 2 mods and restart | no link"
+            && group.Body.Contains("Mod Menu can disable them") && Said(group) == "Disable 2 mods and restart | no link"
             && updated.Body.Contains("Test UI (updated: 1.0 → 1.1)") && Said(updated) == "Disable 2 mods and restart | no link",
             $"{string.Join(" || ", wrongLines)} || {group.Body} || {updated.Body} || {Said(updated)}");
 
@@ -507,8 +507,8 @@ static partial class SelfTest
         Check("Mod Doctor's box (\"From Mod Doctor:\" over its words as written): under our line when it names the same mod, after the turn-off line for its "
             + "own pick (no line of ours then); no suspects line beside a culprit",
             At(agreed, "has prevented the game from starting") is >= 0 and var line && At(agreed, "From Mod Doctor:\n" + doctorWords) > line
-            && At(agreed, "Spire Mod Manager can disable") > At(agreed, "From Mod Doctor:") && !agreed.Body.Contains("Mod Doctor suspects")
-            && At(doctors, "Spire Mod Manager can disable") is >= 0 and var off && At(doctors, "From Mod Doctor:") > off && !doctors.Body.Contains("Mod Doctor found that"),
+            && At(agreed, "Mod Menu can disable") > At(agreed, "From Mod Doctor:") && !agreed.Body.Contains("Mod Doctor suspects")
+            && At(doctors, "Mod Menu can disable") is >= 0 and var off && At(doctors, "From Mod Doctor:") > off && !doctors.Body.Contains("Mod Doctor found that"),
             $"{agreed.Body} || {doctors.Body}");
 
         // A library with the mods that need it; ours, with the mods that need us (left as they are), no link; a turn-off that
@@ -523,9 +523,9 @@ static partial class SelfTest
         Check("the dialog for a library (the mods that need it named, turned off too), ours (how to get it back, the mods that need us, no link), a turn-off "
             + "that didn't stick (said; Quit alone, or Restore where it applies) and the streak (the mods turned off already, Turn off all mods)",
             library.Body.Contains("The mods that need it are disabled too: Test Content, Test UI.")
-            && self.Body.Contains("The error came from Spire Mod Manager itself.\n\nIt can disable itself and restart the game. To use it again, enable it on the vanilla modding page.")
+            && self.Body.Contains("The error came from Mod Menu itself.\n\nIt can disable itself and restart the game. To use it again, enable it on the vanilla modding page.")
             && self.Body.Contains("These mods need it and won't load until it's enabled again: Test Fixes.")
-            && Said(self) == "Disable Spire Mod Manager and restart | no link"
+            && Said(self) == "Disable Mod Menu and restart | no link"
             && stuck.Body.Contains("disabled Test Fixes after the last failed start, but the same copy loaded again") && Said(stuck) == "Quit alone | no link"
             && Said(stuckRestore) == "Restore and restart | no link" && streak.Body.Contains("Disabled after the last failed start: Test UI, Test Content.")
             && streak.Body.Contains("The game failed to start 3 times in a row.") && Said(streak) == "Disable Test Fixes and restart | Disable all mods and restart",
@@ -560,8 +560,8 @@ static partial class SelfTest
         Check("after a failed write the dialog says what went wrong first, then the culprit's line (or the offer's text), with Quit alone and no link; ours, "
             + "only that the error was its own",
             At(failed, "couldn't disable Test Fixes: the game couldn't save its settings") is >= 0 and var said && At(failed, "An error while loading Test Fixes") > said
-            && !failed.Body.Contains("Spire Mod Manager can disable") && Said(failed) == "Quit alone | no link"
-            && selfFailed.Body.EndsWith("The error came from Spire Mod Manager itself.") && !selfFailed.Body.Contains("disable itself") && Said(selfFailed) == "Quit alone | no link"
+            && !failed.Body.Contains("Mod Menu can disable") && Said(failed) == "Quit alone | no link"
+            && selfFailed.Body.EndsWith("The error came from Mod Menu itself.") && !selfFailed.Body.Contains("disable itself") && Said(selfFailed) == "Quit alone | no link"
             && unrestored.Body.Contains("couldn't restore the last working setup") && Said(unrestored) == "Quit alone | no link",
             $"{failed.Body} {Said(failed)} || {selfFailed.Body} {Said(selfFailed)} || {unrestored.Body} {Said(unrestored)}");
 
@@ -801,7 +801,7 @@ static partial class SelfTest
             + "rebuild; Mod Doctor's suspicion for Disable suspects; a group, a line each, claiming nothing; the date; the mods disabled with it; an update since",
             bodies[0].StartsWith($"Test Fixes stopped the game from starting on {date}") && bodies[1].StartsWith("Test Fixes stopped")
             && bodies[2..5].All(b => b.StartsWith("Test Fixes most likely stopped")) && bodies[5].StartsWith("Mod Doctor suspects Test Fixes of crashing the game")
-            && bodies[6].StartsWith("These mods were disabled automatically by Spire Mod Manager") && bodies[6].Contains($"  •  Test Fixes ({date})") && !bodies[6].Contains("stopped")
+            && bodies[6].StartsWith("These mods were disabled automatically by Mod Menu") && bodies[6].Contains($"  •  Test Fixes ({date})") && !bodies[6].Contains("stopped")
             && withDependent.Contains("The mods that need it were disabled with it: Test UI.") && updatedSince.Contains("It has been updated since (0.0.1 → 0.1.0)"),
             string.Join(" || ", bodies.Append(withDependent).Append(updatedSince)));
 

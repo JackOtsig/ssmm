@@ -82,7 +82,7 @@ static class HiddenTags
     static bool Clash(Mod mod) => Copies.Others(mod).Count > 0 && Whole("clash", _ => [.. Copies.Clashing()]).Contains(mod);
 
     // One of the two mod managers' ticked copies, while both are ticked: the banner's.
-    static bool Managers(Mod mod) => mod.manifest?.id is ModEntry.ModId or Bmm.ModId && Bmm.BothTicked && Bmm.TickedManagers().Contains(mod);
+    static bool Managers(Mod mod) => mod.manifest?.id is ModEntry.ModId or Bmm.ModId or Bmm.OriginalId && Bmm.BothTicked && Bmm.TickedManagers().Contains(mod);
 
     // Turned off after a failed start and still off (#failed, with the ones that failed to load): the yellow banner's
     // (TurnedOff.StillOff).
