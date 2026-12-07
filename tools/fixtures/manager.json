@@ -5,7 +5,7 @@
     { "name": "Content", "collapsed": true }
   ],
   "mods": {
-    "Sts2ModMenu": { "category": "Tools", "alias": "The Manager", "notes": "Fixture note" },
+    "SSMM": { "category": "Tools", "alias": "The Manager", "notes": "Fixture note" },
     "BetterModMenu": { "category": "Tools" },
     "SmmTestAddon": { "category": "Content" }
   },
@@ -15,7 +15,7 @@
     {
       "name": "Default",
       "mods": [
-        { "id": "Sts2ModMenu", "source": "ModsDirectory", "enabled": true },
+        { "id": "SSMM", "source": "ModsDirectory", "enabled": true },
         { "id": "BetterModMenu", "source": "ModsDirectory", "enabled": false },
         { "id": "SmmTestAddon", "source": "ModsDirectory", "enabled": true },
         { "id": "SmmTestFixes", "source": "ModsDirectory", "enabled": true }
@@ -24,7 +24,7 @@
     {
       "name": "Minimal",
       "mods": [
-        { "id": "Sts2ModMenu", "source": "ModsDirectory", "enabled": true },
+        { "id": "SSMM", "source": "ModsDirectory", "enabled": true },
         { "id": "SmmTestLib", "source": "ModsDirectory", "enabled": false },
         { "id": "SmmTestContent", "source": "ModsDirectory", "enabled": false },
         { "id": "SmmTestUi", "source": "ModsDirectory", "enabled": false }

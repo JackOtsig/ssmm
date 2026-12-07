@@ -737,7 +737,7 @@ static partial class SelfTest
         // copies_off by hand: nulls, keys naming no copy, ours and repeats dropped, sorted; copies not installed kept (a copy
         // missing for a launch keeps its tick); a legacy pick has no say once copies_off is there; the file untouched.
         // Empty stays empty (none off), and none stays none (a file from before it: read through its picks).
-        const string offs = "{\"copy_picks\":[\"SmmX|l:B\"],\"copies_off\":[null,\"bad\",\"SmmX|l:C\",\"SmmX|l:A\",\"SmmX|l:A\",\"SmmX|l:B\",\"Sts2ModMenu|l:Other\"]}";
+        const string offs = "{\"copy_picks\":[\"SmmX|l:B\"],\"copies_off\":[null,\"bad\",\"SmmX|l:C\",\"SmmX|l:A\",\"SmmX|l:A\",\"SmmX|l:B\",\"SSMM|l:Other\"]}";
         var offsDir = Folder("copies-off", offs);
         var offsRead = Store.LoadFrom(offsDir, now);
         var (emptyOff, noOff) = (Store.LoadFrom(Folder("copies-off-empty", "{\"copies_off\":[]}"), now), Store.LoadFrom(Folder("copies-off-none", "{}"), now));

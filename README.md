@@ -1,9 +1,7 @@
-# Mod Menu
+# SSMM: Slay the Spire Mod Menu
 
 A Slay the Spire 2 mod that replaces the game's modding page. It's a fork of
 [Spire Mod Manager](https://github.com/jciurc/spire-mod-manager) by symphony (jciurc), used under the MIT license.
-
-Not released yet.
 
 ## What this fork adds
 
@@ -24,10 +22,11 @@ Use one of the two, not both: they change the same page.
 ## Building and testing
 
 You need the .NET 10 SDK and the game. [CONTRIBUTING.md](CONTRIBUTING.md) is the original's and still applies, with
-`Sts2ModMenu` as the mod id. The source folder and namespace keep the original name so its updates can be merged.
+`SSMM` as the mod id. The source folder and namespace keep the original name so its updates can be merged.
 
 - `dotnet run build.cs --no-install` builds into `out/`. Without `--no-install` it copies into the game's `mods` folder.
 - `dotnet run tools/dev.cs test --window` runs the tests in a separate copy of the game with its own saves.
+- `bash tools/workspace.sh` makes the Workshop upload in `workshop/`.
 
 ## License
 

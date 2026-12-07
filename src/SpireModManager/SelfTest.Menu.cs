@@ -23,7 +23,7 @@ static partial class SelfTest
     static async Task TestGamePage(NMainMenu menu, string outDir)
     {
         Results.Add($"INFO left out: {string.Join(", ", ModEntry.FailedPatches)}");
-        const string text = "Mod Menu is incompatible with this game version, or may require an update";
+        const string text = "SSMM is incompatible with this game version, or may require an update";
         if (ModEntry.FailedPatches.Contains(nameof(ModdingScreenPatch)))
         {
             var note = menu.GetNodeOrNull<Label>("SpireModManagerMenuButton/PendingNote");
@@ -527,8 +527,8 @@ static partial class SelfTest
     {
         string Bold(string words) => shown ? words : $"[b]{words}[/b]";
         return ModEntry.FailedPatches.Contains(nameof(ShortcutsPatch))
-            ? $"Mod Menu - View and manage your mods\n{Bold("Right-click")} for more options\n\nCurrently using profile {profile}"
-            : $"Mod Menu - View and manage your mods\n{Bold(OS.GetKeycodeString(ShortcutsPatch.ManagerKey))} to open, or {Bold("right-click")} for more options\n\nCurrently using profile {profile}";
+            ? $"SSMM - View and manage your mods\n{Bold("Right-click")} for more options\n\nCurrently using profile {profile}"
+            : $"SSMM - View and manage your mods\n{Bold(OS.GetKeycodeString(ShortcutsPatch.ManagerKey))} to open, or {Bold("right-click")} for more options\n\nCurrently using profile {profile}";
     }
 
     // The main menu button's card: nothing at the usual delay (the mouse crosses the button on its way to the game's), then
@@ -828,10 +828,10 @@ static partial class SelfTest
         // At the top, our name and version (from the manifest the game loaded), a heading with a line under it: not an
         // item, so nothing in it takes the mouse or the focus, and a click on it leaves the menu open.
         var version = ModEntry.Version;
-        var header = $"Mod Menu {version}";
+        var header = $"SSMM {version}";
         var top = items.FirstOrDefault();
         var parts = top?.FindChildren("*", "Control", true, false).OfType<Control>().Prepend(top).ToList() ?? [];
-        Check("main menu button's menu: \"Mod Menu <version>\" first (no \"v\"), a heading, not an item", version != null && top != null
+        Check("main menu button's menu: \"SSMM <version>\" first (no \"v\"), a heading, not an item", version != null && top != null
             && top.IsInGroup(MenuPanel.HeadingGroup) && (string)top.GetMeta("label") == header && MenuPanel.Headings(popup).FirstOrDefault() == header
             && !labels.Contains(header) && top.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text == header)
             && top.FindChildren("*", "ColorRect", true, false).Count == 1 && items.Count > 1 && Label(items[1]) == manage
@@ -1369,7 +1369,7 @@ static partial class SelfTest
             Check("the dialog with Mod Doctor's suspects, ours left out: three named, the rest counted as a link whose card names them; a third button, "
                 + "\"Disable suspect mods and restart\", a quiet orange link under Quit and Restore and restart, centred",
                 third is LinkButton { Visible: true, Text: "Disable suspect mods and restart" } && between && suspectsLine.Contains("Test UI")
-                && suspectsLine.Contains("Test Fixes") && suspectsLine.Contains("2 more") && !suspectsLine.Contains("Mod Menu")
+                && suspectsLine.Contains("Test Fixes") && suspectsLine.Contains("2 more") && !suspectsLine.Contains("SSMM")
                 && suspectsCard.Contains("Test Framework") && suspectsCard.Contains("SmmTestNotThere") && !suspectsCard.Contains("Test Fixes"),
                 $"third {third != null}, between {between}; {suspectTexts}; card: {suspectsCard}");
             Input.ParseInputEvent(new InputEventKey { Keycode = Key.Escape, Pressed = true });

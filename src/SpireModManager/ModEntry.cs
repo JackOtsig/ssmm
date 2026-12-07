@@ -15,7 +15,7 @@ namespace SpireModManager;
 [ModInitializer(nameof(Init))]
 internal static class ModEntry
 {
-    public const string ModId = "Sts2ModMenu";
+    public const string ModId = "SSMM";
 
     // One key per mod for counting: its id. A mod installed twice (a local build beside the Workshop copy, this one too)
     // counts once, as the game loads only one copy. Profiles keep every copy of this mod on, so whichever stays runs.

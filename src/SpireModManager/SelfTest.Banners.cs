@@ -414,7 +414,7 @@ static partial class SelfTest
         var copy = new Mod
         {
             path = "", modSource = ModSource.SteamWorkshop, state = ModLoadState.AddedAtRuntime,
-            manifest = new ModManifest { id = ModEntry.ModId, name = "Mod Menu", version = "0.1.0" },
+            manifest = new ModManifest { id = ModEntry.ModId, name = "SSMM", version = "0.1.0" },
         };
         Compat.SetWorkshopId(copy, 3600000001);
         string Named(Mod mod) => (Store.InfoFor(mod)?.Alias ?? mod.manifest?.name ?? "") + Copies.Which(mod);
@@ -696,7 +696,7 @@ static partial class SelfTest
             Check("... Relaunch with every copy of it off asks first: the dialog says it goes on relaunch and how to get it back, with Enable now "
                 + "(its tip) and Relaunch anyway; Enable now turns on the copy running alone and leaves \"ready\"; Cancel undoes it",
                 asked && askedBody == RelaunchSelfOff && askedButtons == "CancelRelaunchButton \"Cancel\", EnableSelfButton \"Enable now\", RelaunchNowButton \"Relaunch anyway\""
-                && enableTip == "Keep Mod Menu (this mod) enabled" && readyOn && readyBody == Menus.Text("SPIRE_MOD_MANAGER.RELAUNCH_CHECK_OK")
+                && enableTip == "Keep SSMM (this mod) enabled" && readyOn && readyBody == Menus.Text("SPIRE_MOD_MANAGER.RELAUNCH_CHECK_OK")
                 && readyButtons == "CancelRelaunchButton \"Cancel\", RelaunchNowButton \"Relaunch Game\"" && cancelled,
                 $"asked {asked}: \"{askedBody}\" [{askedButtons}], tip \"{enableTip}\"; Enable now: on {readyOn}, \"{readyBody}\" [{readyButtons}]; "
                 + $"cancelled {cancelled}");
@@ -769,7 +769,7 @@ static partial class SelfTest
         var headerDisable = header?.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Disable all");
         var otherHeader = content.GetChildren().OfType<Control>().Where(c => c.IsInGroup("SpireModManagerCategoryHeader") && c != header)
             .Select(c => c.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Disable all")).OfType<Button>().FirstOrDefault();
-        const string keeps = "Mod Menu (this mod) will remain enabled";
+        const string keeps = "SSMM (this mod) will remain enabled";
         Check("Disable all, where this mod is among them, says it stays on (the page bar's, its category's); another category's says nothing",
             pageDisable != null && Hover.TipOf(pageDisable) == keeps && headerDisable != null && Hover.TipOf(headerDisable) == keeps
             && (otherHeader == null || Hover.TipOf(otherHeader) == ""),
@@ -786,11 +786,11 @@ static partial class SelfTest
             && new[] { LoadOrder.ManagersName, LoadOrder.WarningName }.Select(n => border.GetNodeOrNull<Control>(n)).OfType<Control>()
                 .All(other => !other.Visible || other.GetGlobalRect().Position.Y >= banner.GetGlobalRect().End.Y);
         Check("this mod unticked: a red banner, first under the search box, says it and this page go at the relaunch, with Go to (no Show: one mod) and Enable now",
-            !Copies.Ticked(self) && first && text == "Mod Menu (this mod) will be disabled on relaunch, and this menu will no longer be accessible until enabled again"
+            !Copies.Ticked(self) && first && text == "SSMM (this mod) will be disabled on relaunch, and this menu will no longer be accessible until enabled again"
             && Banner()?.FindChild("GoToSelfButton", true, false) is Button && Banner()?.FindChild("EnableSelfButton", true, false) is Button enableButton
-            && Hover.TipOf(enableButton) == "Keep Mod Menu (this mod) enabled" && Profiles.OnCount() == on - 1
+            && Hover.TipOf(enableButton) == "Keep SSMM (this mod) enabled" && Profiles.OnCount() == on - 1
             && Banner()?.FindChild("GoToSelfButton", true, false) is Button goToButton && goToButton.Text == GoToProblem
-            && Hover.TipOf(goToButton) == "Open Mod Menu (this mod)" && Banner()?.FindChildren("*", "Button", true, false).Count == 2,
+            && Hover.TipOf(goToButton) == "Open SSMM (this mod)" && Banner()?.FindChildren("*", "Button", true, false).Count == 2,
             $"on {Copies.Ticked(self)}, first {first}, text \"{text}\", count {Profiles.OnCount()}");
         await Capture(screen, outDir, "2k-self-banner");
         if (content.GetChildren().OfType<NModMenuRow>().FirstOrDefault(r => r != row) is { } elsewhere)

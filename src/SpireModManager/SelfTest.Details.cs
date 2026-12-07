@@ -54,7 +54,7 @@ static partial class SelfTest
         var (tooOld, unread, fine) = (Needing("SmmOldTest", "99.0.0"), Needing("SmmUnreadTest", "2.6"), Needing("SmmFineTest", "0.0.1"));
         var oldLines = ModDetails.DependencyProblems(tooOld);
         var oldRow = RowStrip.Needs(tooOld, new Dictionary<Mod, int>(), loadOrder: false);
-        Check("a dependency below the version a mod needs: \"Requires a newer mod version: Mod Menu 99.0.0 or newer\", the row's "
+        Check("a dependency below the version a mod needs: \"Requires a newer mod version: SSMM 99.0.0 or newer\", the row's "
             + "\"(99.0.0 or newer)\", among the banner's mods; one whose minimum the game can't read too; one it meets, none",
             oldLines.SequenceEqual([$"Requires a newer mod version: {ours} 99.0.0 or newer"]) && oldRow.Contains("(99.0.0 or newer)") && Dependencies.Unmet(tooOld)
             && Dependencies.Unmet(unread) && ModDetails.DependencyProblems(fine).Count == 0 && !Dependencies.Unmet(fine)

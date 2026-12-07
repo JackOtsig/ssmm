@@ -77,7 +77,7 @@ static class ModDoctor
         return Findings.None;
     }
 
-    // What it found without Mod Menu, as its pick or a suspect: it can name us where the step that failed isn't
+    // What it found without SSMM, as its pick or a suspect: it can name us where the step that failed isn't
     // patched (our StartupFailurePatch is on the startup's ExecuteEssential), and our own reading of the failure decides
     // about us. Its words go with its pick. Logged.
     static Findings WithoutUs(Findings found)
@@ -86,7 +86,7 @@ static class ModDoctor
         if (!picked && !suspected)
             return found;
         var named = string.Join(" and ", new[] { picked ? "as the mod to turn off" : null, suspected ? "among its suspects" : null }.OfType<string>());
-        MegaCrit.Sts2.Core.Logging.Log.Info($"[{ModEntry.ModId}] Mod Doctor named Mod Menu {named}, which our dialog leaves out: our own reading "
+        MegaCrit.Sts2.Core.Logging.Log.Info($"[{ModEntry.ModId}] Mod Doctor named SSMM {named}, which our dialog leaves out: our own reading "
             + "of the failure decides about us");
         return new Findings([.. found.Suspects.Where(id => id != ModEntry.ModId)], picked ? null : found.Culprit, picked ? null : found.Explanation);
     }

@@ -15,7 +15,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-const string ModId = "Sts2ModMenu", Source = "SpireModManager"; // Source: upstream's folder and project name, kept so its changes merge
+const string ModId = "SSMM", Source = "SpireModManager"; // Source: upstream's folder and project name, kept so its changes merge
 var Steam = SteamApps(); // the Steam library with the game
 if (!Directory.Exists(Path.Combine(Steam, "common", "Slay the Spire 2")))
     return Fail($"Slay the Spire 2 isn't in {Steam}. Set the environment variable "
@@ -34,7 +34,7 @@ var manifest = new JsonObject
 {
     ["id"] = ModId,
     ["pck_name"] = ModId,
-    ["name"] = "Mod Menu",
+    ["name"] = "SSMM",
     ["author"] = "Jack",
     ["description"] = "Replaces the modding page: mod settings, a control panel to run what your mods offer, profiles, categories and load order. " +
         "Based on Spire Mod Manager by symphony (MIT).",
@@ -45,7 +45,7 @@ var manifest = new JsonObject
     ["has_dll"] = true,
     ["affects_gameplay"] = false,
     ["dependencies"] = new JsonArray(),
-    ["min_game_version"] = "0.107.1",
+    ["min_game_version"] = "0.111.1",
 };
 if (dist)
     manifest["version"] = ReleaseVersion;

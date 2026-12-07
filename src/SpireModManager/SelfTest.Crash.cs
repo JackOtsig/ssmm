@@ -1473,11 +1473,11 @@ static partial class SelfTest
                 && cut is { Culprit.Reason: ModDoctor.Reason.Added, Explanation: { Length: <= 602 } words } && words.EndsWith("word..", StringComparison.Ordinal),
                 $"{threw.Culprit} \"{threw.Explanation}\"; {unsaid.Culprit?.Reason}, {unknown.Culprit?.Reason}; none {none.Culprit}, string {text.Culprit}, "
                 + $"number {number.Culprit}; other {other.Culprit}; cut {cut.Explanation?.Length} \"..{cut.Explanation?[^10..]}\"");
-            // Mod Menu as its pick, with its words, and among its suspects (it can name us where the step that failed
+            // SSMM as its pick, with its words, and among its suspects (it can name us where the step that failed
             // isn't patched): left out, so a Harmony failure with no mod frame of ours, where its pick would stand anywhere,
             // has none. A failure it places in no step (its "no step" shape: no step, no suspects, no pick): read as it is, at
             // once with Mod Doctor counted as loaded (a file not read as ready would be waited on for its 30 frames).
-            var ours = await Found(Json(Culprit(ModEntry.ModId, "Threw"), "Mod Menu crashed while loading", suspects: [ModEntry.ModId, "SmmTestFixes"]));
+            var ours = await Found(Json(Culprit(ModEntry.ModId, "Threw"), "SSMM crashed while loading", suspects: [ModEntry.ModId, "SmmTestFixes"]));
             var noStepFrames = 0;
             void CountNoStep() => noStepFrames++;
             menu.GetTree().ProcessFrame += CountNoStep;
@@ -1494,7 +1494,7 @@ static partial class SelfTest
             }
             var unpatched = new Culprits.Reading(null, Culprits.Check.Harmony, [], true, new HashSet<string>(), "", "", false, []);
             var oursRanked = Culprits.Rank(unpatched, ours, Launched(CulpritGame), Launched(CulpritGame), null, [], CrashMods());
-            Check("Mod Doctor's findings: its pick of Mod Menu left out with its words, and us from its suspects, so our own reading decides about us; "
+            Check("Mod Doctor's findings: its pick of SSMM left out with its words, and us from its suspects, so our own reading decides about us; "
                 + "a failure it places in no step (no step, no suspects, no pick) read as it is, at once",
                 ours is { Culprit: null, Explanation: null, Suspects: ["SmmTestFixes"] } && oursRanked == null && noStep is { Culprit: null, Explanation: null, Suspects.Count: 0 }
                 && noStepFrames <= 1,

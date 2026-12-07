@@ -1,7 +1,7 @@
 # Adding settings and actions to your mod
 
-Put a static class named `ModMenuPage` in your mod. Mod Menu finds it by name when the game starts. Your mod doesn't
-reference Mod Menu or depend on it, and runs the same without it, with the default values.
+Put a static class named `ModMenuPage` in your mod. SSMM finds it by name when the game starts. Your mod doesn't
+reference SSMM or depend on it, and runs the same without it, with the default values.
 
 ```csharp
 using System.ComponentModel;
@@ -42,7 +42,7 @@ Saved values are set after every mod's initializer has run, so read a setting wh
 To act on a change, add `static void SettingsChanged()`. It's called once after loading and again after each change.
 
 Players can open settings during a run. If a setting affects gameplay in co-op, read it when the run starts and send the
-host's value to the other players. Mod Menu doesn't sync settings.
+host's value to the other players. SSMM doesn't sync settings.
 
 ## Actions
 
@@ -65,10 +65,10 @@ In your mod's own folder, as `<your mod id>.settings.json`:
 }
 ```
 
-Mod Menu keeps a second copy in its data folder and restores it if Steam replaces your mod's folder. Don't ship a file
+SSMM keeps a second copy in its data folder and restores it if Steam replaces your mod's folder. Don't ship a file
 with that name in your mod. Renaming a property loses its saved value.
 
 ## Translations
 
-Add `static string Translate(string english)`. Mod Menu passes it your labels, descriptions, headings and choices, and
+Add `static string Translate(string english)`. SSMM passes it your labels, descriptions, headings and choices, and
 shows what it returns.

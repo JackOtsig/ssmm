@@ -3722,7 +3722,7 @@ static partial class SelfTest
         var actions = LoadOrder.Actions(content, ours, () => { });
         Check("same ID, Load Order: our row pinned first, a lock for its grip saying why, its moves greyed",
             !handle.GetChildren().OfType<ColorRect>().Any() && handle.GetChildren().OfType<Panel>().Count() == 2
-            && Hover.TipOf(handle) == "Mod Menu always loads first to accurately configure the startup"
+            && Hover.TipOf(handle) == "SSMM always loads first to accurately configure the startup"
             && actions.Where(a => a.Label is not ("Disable" or "Enable")).All(a => a.Disabled),
             $"{string.Join(", ", actions.Select(a => $"{a.Label}{(a.Disabled ? " (greyed)" : "")}"))}; tip {Hover.TipOf(handle)}");
         var from = handle.GetGlobalRect().GetCenter();
@@ -3852,7 +3852,7 @@ static partial class SelfTest
             && ModDetails.Problems(a).Count == 0 && boxTip == Draft(CopyOnTip, ("other", Named(b)), ("loads", Named(b)))
             && Hover.TipOf(rowB.GetNode<Control>("Tickbox")) == "" && ModDetails.CopyLine(a, links: false)?.Text == Draft(OtherEnabled, ("other", Named(b)))
             && enableAll.Tip == Draft(BulkEnablesTip, ("mods", a.manifest?.name ?? ""))
-            && toggleTip.Contains("\nIn vanilla, mods ") && toggleTip.Contains("These will use the Mod Menu configuration as a fallback.")
+            && toggleTip.Contains("\nIn vanilla, mods ") && toggleTip.Contains("These will use the SSMM configuration as a fallback.")
             && !bothDone && NoPicksOnDisk() && offAtStart.Contains(keyA) && FileCopiesOff().Contains(keyA) && CopiesBroken() == null,
             $"{Say()}; box tip {boxTip}; Enable all tip {enableAll.Tip}; both done {bothDone}; off on disk {string.Join(", ", FileCopiesOff())}; "
             + $"toggle tip {toggleTip}");
@@ -4261,7 +4261,7 @@ static partial class SelfTest
         History.Undo(); // B off
         History.Undo(); // A on
         await Wait(menu, 0.3);
-        const string couldnt = "Mod Menu couldn't choose which copy was loaded. If the game is on a different version, Mod Menu may need to be updated.";
+        const string couldnt = "SSMM couldn't choose which copy was loaded. If the game is on a different version, SSMM may need to be updated.";
         Check("... the choice not taken (the self-check): both copies say it, the copy that loaded reads as the one that loads, and the other alone ticked "
             + "is no relaunch away", notApplied == (couldnt, couldnt) && SameIdLoad.ResultOf(TwinId) == SameIdLoad.Result.Taken && pendingBefore == LoadOrder.OrderChanged
             && pendingAlone && pendingUnchosen == LoadOrder.OrderChanged && loadsUnchosen == "l:SmmTestTwinB" && Loads() == "l:SmmTestTwinB",
