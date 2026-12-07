@@ -24,11 +24,16 @@ static class ControlPanel
     public static bool IsOpen => Modal.IsOpen(Name);
     public static bool Close() => Modal.Close(Name);
 
+    // Where its list was scrolled to, where it's made again in place (an action started or done).
     public static void Show(Node owner)
     {
+        var scrolled = Dialog() is { } shown && !shown.HasMeta(SettingsMeta) && shown.FindChild("Scroll", owned: false) is ScrollContainer was ? Scrolled(was) : 0;
         if (Frame(owner, "SPIRE_MOD_MANAGER.CONTROL_PANEL") is not var (rows, buttons))
             return;
-        foreach (var page in ModPages.All)
+        if (scrolled > 0 && Dialog()?.FindChild("Scroll", owned: false) is ScrollContainer scroll)
+            ScrollTo(scroll, scrolled);
+        // Ours first, then by name.
+        foreach (var page in ModPages.All.OrderBy(p => p.Id != ModEntry.ModId).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             var head = Row($"Head_{page.Id}");
             head.AddChild(Words(page.Name, 22, Modal.Gold, bold: true));
@@ -41,6 +46,23 @@ static class ControlPanel
         if (ModPages.All.All(p => p.Id == ModEntry.ModId))
             rows.AddChild(Words(Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL_NONE"), 18, Dim));
         buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton"));
+    }
+
+    const string ScrollMeta = "spire_mod_manager_scroll"; // on a list not laid out yet: where it will be scrolled to
+
+    static int Scrolled(ScrollContainer list) => list.GetMeta(ScrollMeta, list.ScrollVertical).AsInt32();
+
+    // Once the new list is laid out (a shorter one goes to its end).
+    static async void ScrollTo(ScrollContainer list, int to)
+    {
+        list.SetMeta(ScrollMeta, to);
+        var tree = list.GetTree(); // the list may be gone by the next frame
+        for (var frame = 0; frame < 2; frame++)
+            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        if (!GodotObject.IsInstanceValid(list) || !list.IsInsideTree())
+            return;
+        list.ScrollVertical = to;
+        list.RemoveMeta(ScrollMeta);
     }
 
     static Control ActionRow(Node owner, ModPages.Page page, ModPages.ModAction action)
@@ -202,8 +224,15 @@ static class ControlPanel
         var scroll = new ScrollContainer { Name = "Scroll", CustomMinimumSize = new Vector2(Inner, 0), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         var rows = new VBoxContainer { Name = "Rows", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         rows.AddThemeConstantOverride("separation", 14);
-        rows.MinimumSizeChanged += () => scroll.CustomMinimumSize = new Vector2(Inner, Math.Min(MostHeight, rows.GetCombinedMinimumSize().Y));
-        scroll.AddChild(rows);
+        var margin = new MarginContainer { Name = "Margin", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        margin.AddChild(rows);
+        rows.MinimumSizeChanged += () =>
+        {
+            var height = rows.GetCombinedMinimumSize().Y;
+            margin.AddThemeConstantOverride("margin_right", height > MostHeight ? 16 : 0); // clear of the scroll bar
+            scroll.CustomMinimumSize = new Vector2(Inner, Math.Min(MostHeight, height));
+        };
+        scroll.AddChild(margin);
         column.AddChild(scroll);
         var buttons = new HBoxContainer { Name = "Buttons", Alignment = BoxContainer.AlignmentMode.End };
         buttons.AddThemeConstantOverride("separation", 8);
