@@ -3,12 +3,12 @@
 Bug reports, ideas, translations and pull requests are all welcome. This is a small project with one
 maintainer, so replies can take a few days.
 
-- **Bugs and ideas:** [open an issue](https://github.com/jciurc/spire-mod-manager/issues/new/choose). The bug
+- **Bugs and ideas:** [open an issue](https://github.com/JackOtsig/ssmm/issues/new/choose). The bug
   form asks for what helps most: game version and branch, what you did, and your `godot.log`.
 - **Translations:** see [TRANSLATING.md](TRANSLATING.md). No code needed.
 - **Code:** read on. For anything bigger than a fix, open an issue first so we can agree on the approach.
 
-The [issues](https://github.com/jciurc/spire-mod-manager/issues) hold reported bugs and the tasks open to
+The [issues](https://github.com/JackOtsig/ssmm/issues) hold reported bugs and the tasks open to
 contributors. The ones labelled `good first issue` are a good start; say on the issue that you're taking it.
 
 ## What you need

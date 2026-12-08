@@ -1,4 +1,4 @@
-# Translating Spire Mod Manager
+# Translating SSMM
 
 All text the player sees lives in `localization/<language>/`. English (`eng`) is the source.
 
@@ -54,7 +54,7 @@ The mod also reads a translation from one file, with no build: the quickest way 
 translation kept outside this repository is installed. Drop-in files may come from anywhere, AI-made ones included,
 such as those the author hosts outside this repository; they are not reviewed.
 
-1. On the main menu, right-click the Spire Mod Manager button and choose **Open translations folder**.
+1. On the main menu, right-click the SSMM button and choose **Open translations folder**.
 2. Put the file there, named with the game's language code (table below): `zhs.json` for Simplified Chinese. It holds
    the same as `localization/eng/settings_ui.json`, with the values translated. All our text is in that one file.
    Opened from that menu, the folder has `example-eng.json`: every English text, ready to copy, rename and translate,
@@ -115,9 +115,9 @@ translated in place of `v0.1.2`:
   changed too, and which texts you've already updated. Without `--html`, the same shows in the terminal.
 - `dotnet run tools/loc.cs versions` lists the releases and how much each one changed. `dotnet run tools/loc.cs changes
   v0.1.2` shows every English change since that release; `changes v0.1.1 v0.1.2` shows the changes between two.
-- In a browser, the English file's [history](https://github.com/jciurc/spire-mod-manager/commits/dev/localization/eng/settings_ui.json)
+- In a browser, the English file's [history](https://github.com/JackOtsig/ssmm/commits/main/localization/eng/settings_ui.json)
   shows each change.
 
 ## Sending a translation
 
-Open a pull request with your folder at https://github.com/jciurc/spire-mod-manager, or send the files to the author. Before a language ships, a second native speaker checks it in the game. Credit goes in the Workshop description.
+Open a pull request with your folder at https://github.com/JackOtsig/ssmm, or send the files to the author. Before a language ships, a second native speaker checks it in the game. Credit goes in the Workshop description.

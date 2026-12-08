@@ -3,6 +3,19 @@
 What changed in each Workshop release, for players. Each version's first line is its Workshop change note
 (`changeNote` in `workshop/workshop.json`), word for word.
 
+## SSMM 0.1.1 (2026-12-07)
+
+- the Control Panel lists mods by name and keeps its place in the list when you run something
+
+## SSMM 0.1.0 (2026-12-07)
+
+- first release, based on Spire Mod Manager 0.2.3
+- Control Panel, on the modding page and in the pause menu
+- settings pages for mods, saved in each mod's own folder
+- mod report, and a button that opens the log folder
+
+# Before the fork: Spire Mod Manager
+
 ## 0.2.3 (2026-11-24)
 
 0.2.3:

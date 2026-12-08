@@ -3,7 +3,6 @@
 # checks: on GitHub's hosted Linux runners, the offline checks (tools/check.cs) and a compile of the tool
 #   scripts without running them. The mod itself can't build there: it compiles against the game's own
 #   sts2.dll and Godot assemblies, which are proprietary and never committed.
-# The in-game self-test is selftest.yml, started by hand only.
 name: CI
 
 on:
@@ -39,7 +38,7 @@ jobs:
       # dotnet build on a .cs file compiles the file-based app and stops there; nothing runs.
       - name: Compile the tool scripts
         run: |
-          for script in build.cs tools/dev.cs tools/pck.cs tools/check.cs tools/shot.cs tools/watchdog.cs tools/loc.cs; do
+          for script in build.cs tools/dev.cs tools/pck.cs tools/check.cs tools/shot.cs tools/loc.cs; do
             dotnet build "$script"
           done
       # loc.cs must read a translation as the mod does: the fixture holds each case of Translations.Read, the expected

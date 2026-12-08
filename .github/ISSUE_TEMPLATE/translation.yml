@@ -4,7 +4,7 @@ labels: [translation]
 body:
   - type: markdown
     attributes:
-      value: The steps are in [TRANSLATING.md](https://github.com/jciurc/spire-mod-manager/blob/dev/TRANSLATING.md). An issue first avoids two people translating the same language.
+      value: The steps are in [TRANSLATING.md](https://github.com/JackOtsig/ssmm/blob/main/TRANSLATING.md). An issue first avoids two people translating the same language.
   - type: input
     id: language
     attributes:

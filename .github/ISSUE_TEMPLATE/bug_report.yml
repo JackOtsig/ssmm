@@ -16,8 +16,8 @@ body:
   - type: input
     id: mod
     attributes:
-      label: Spire Mod Manager version
-      description: Select Spire Mod Manager on the modding page; its version is next to the name in the info panel.
+      label: SSMM version
+      description: Select SSMM on the modding page; its version is next to the name in the info panel.
       placeholder: 0.1.0
   - type: textarea
     id: what
