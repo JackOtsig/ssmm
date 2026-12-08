@@ -52,6 +52,11 @@ throws, the player sees the exception's message. Only one action runs at a time.
 
 Actions can be run during a run. If yours can't, check for that and return a message saying so.
 
+## If something doesn't show up
+
+SSMM writes what it left out of your page, and why, in the game's log (`[SSMM] YourMod ModMenuPage: ...`). "Copy a mod
+report" in the Control Panel includes the same lines.
+
 ## Where settings are saved
 
 In your mod's own folder, as `<your mod id>.settings.json`:

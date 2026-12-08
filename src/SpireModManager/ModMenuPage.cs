@@ -28,6 +28,12 @@ static class ModMenuPage
             foreach (var error in mod.errors ?? [])
                 text.Append($"    {error.GetFormattedText()}\n");
         }
+        foreach (var page in ModPages.All.Where(p => p.Problems.Count > 0))
+        {
+            text.Append($"For the author of {page.Name} ({page.Id}), about its {ModPages.ClassName}:\n");
+            foreach (var problem in page.Problems)
+                text.Append($"    {problem}\n");
+        }
         return text.ToString();
     }
 }

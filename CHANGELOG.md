@@ -3,6 +3,14 @@
 What changed in each Workshop release, for players. Each version's first line is its Workshop change note
 (`changeNote` in `workshop/workshop.json`), word for word.
 
+## SSMM 0.1.2 (2026-12-08)
+
+- a settings file edited by hand with the same setting in it twice no longer hides that mod's settings and buttons
+- one mistake in a mod's page no longer hides the rest of the page
+- for mod authors: the log and the mod report say what SSMM left out of your page and why
+- buttons that return a ValueTask are waited for
+- a number a setting can't take no longer says it couldn't be saved
+
 ## SSMM 0.1.1 (2026-12-07)
 
 - the Control Panel lists mods by name and keeps its place in the list when you run something

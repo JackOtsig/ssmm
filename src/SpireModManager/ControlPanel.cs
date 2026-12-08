@@ -22,6 +22,9 @@ static class ControlPanel
     static readonly Dictionary<ModPages.ModAction, (bool Worked, string Said)> Results = [];
 
     public static bool IsOpen => Modal.IsOpen(Name);
+
+    // A mod besides ours has something here.
+    public static bool AnyOthers => ModPages.All.Any(p => p.Id != ModEntry.ModId && p.Settings.Count + p.Actions.Count > 0);
     public static bool Close() => Modal.Close(Name);
 
     // Where its list was scrolled to, where it's made again in place (an action started or done).
@@ -33,7 +36,7 @@ static class ControlPanel
         if (scrolled > 0 && Dialog()?.FindChild("Scroll", owned: false) is ScrollContainer scroll)
             ScrollTo(scroll, scrolled);
         // Ours first, then by name.
-        foreach (var page in ModPages.All.OrderBy(p => p.Id != ModEntry.ModId).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
+        foreach (var page in ModPages.All.Where(p => p.Settings.Count + p.Actions.Count > 0).OrderBy(p => p.Id != ModEntry.ModId).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             var head = Row($"Head_{page.Id}");
             head.AddChild(Words(page.Name, 22, Modal.Gold, bold: true));
@@ -43,7 +46,7 @@ static class ControlPanel
             foreach (var action in page.Actions)
                 rows.AddChild(ActionRow(owner, page, action));
         }
-        if (ModPages.All.All(p => p.Id == ModEntry.ModId))
+        if (!AnyOthers)
             rows.AddChild(Words(Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL_NONE"), 18, Dim));
         buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton"));
     }
@@ -100,14 +103,26 @@ static class ControlPanel
 
     static Node? Dialog() => (Engine.GetMainLoop() as SceneTree)?.Root.GetNodeOrNull(Name);
 
-    // saved: false says the change before this couldn't be saved.
-    public static void ShowSettings(Node owner, ModPages.Page page, bool fromPanel = false, bool saved = true)
+    // before: what came of the change that had this made again (Reset).
+    public static void ShowSettings(Node owner, ModPages.Page page, bool fromPanel = false, ModPages.Result? before = null)
     {
         if (Frame(owner, "SPIRE_MOD_MANAGER.MOD_SETTINGS", ("mod", page.Name)) is not var (rows, buttons))
             return;
         Dialog()?.SetMeta(SettingsMeta, page.Id);
-        var unsaved = Words(Menus.Text("SPIRE_MOD_MANAGER.SETTINGS_NOT_SAVED"), 17, Failed);
-        (unsaved.Name, unsaved.Visible) = ("NotSaved", !saved);
+        var problem = Words("", 17, Failed);
+        problem.Name = "NotSaved";
+        // A refused value needs no words: what the row shows goes back.
+        void Say(ModPages.Result result)
+        {
+            problem.Text = result.Outcome switch
+            {
+                ModPages.Outcome.NotSaved => Menus.Text("SPIRE_MOD_MANAGER.SETTINGS_NOT_SAVED"),
+                ModPages.Outcome.Failed => Menus.Format("SPIRE_MOD_MANAGER.RUN_FAILED", ("error", result.Message ?? "")),
+                _ => "",
+            };
+            problem.Visible = problem.Text.Length > 0;
+        }
+        Say(before ?? default);
 
         string? heading = null;
         foreach (var setting in page.Settings)
@@ -115,9 +130,9 @@ static class ControlPanel
             if (setting.Heading != heading && setting.Heading is { } next)
                 rows.AddChild(Words(page.Say(next), 20, Modal.Gold, bold: true));
             heading = setting.Heading;
-            rows.AddChild(SettingRow(page, setting, value => unsaved.Visible = !ModPages.Set(page, setting, value)));
+            rows.AddChild(SettingRow(page, setting, value => Say(ModPages.Set(page, setting, value))));
         }
-        rows.AddChild(unsaved);
+        rows.AddChild(problem);
         buttons.AddChild(Button("SPIRE_MOD_MANAGER.SETTINGS_RESET", () =>
         {
             Close(); // first: closing sets what was typed, which would undo the reset
@@ -206,7 +221,7 @@ static class ControlPanel
                 set(box.Text);
             else if (double.TryParse(box.Text, System.Globalization.NumberStyles.Float, Menus.Culture, out var number)
                 && (setting.Type != typeof(int) || Math.Abs(number) <= int.MaxValue))
-                set(Convert.ChangeType(number, setting.Type));
+                set(Convert.ChangeType(setting.Type == typeof(int) ? Math.Round(number, MidpointRounding.AwayFromZero) : number, setting.Type));
             box.Text = Shown();
         }
         box.TextSubmitted += _ => Commit();
@@ -284,7 +299,7 @@ static class PauseMenuPatch
     {
         try
         {
-            if (ModPages.All.All(p => p.Id == ModEntry.ModId))
+            if (!ControlPanel.AnyOthers)
                 return;
             var container = __instance.GetNode<Control>("%ButtonContainer");
             var settings = container.GetNode("Settings");
