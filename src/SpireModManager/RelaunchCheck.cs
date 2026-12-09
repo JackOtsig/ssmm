@@ -106,8 +106,6 @@ static class RelaunchCheck
         void Add(string key, Action action, string name, string? tip = null)
         {
             var button = Menus.SmallButton(Menus.Text(key), action, name: name);
-            button.AddThemeFontSizeOverride("font_size", 18);
-            button.CustomMinimumSize = new Vector2(0, 34);
             Hover.Tip(button, tip);
             buttons.AddChild(button);
         }

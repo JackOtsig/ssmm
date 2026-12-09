@@ -4,6 +4,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
+using Sts2Ui;
 
 namespace SpireModManager;
 
@@ -191,63 +192,63 @@ static class Menus
         cut.Fitted?.Invoke();
     }
 
-    // Shared looks, made once (every row has a few of these buttons).
-    static readonly (string State, StyleBox Box)[] SmallBoxes =
-    [
-        ("normal", Box(new Color(0.0756f, 0.12084f, 0.18f, 0.7f), new Color(Gold, 0.35f))),
-        ("hover", Box(new Color(0.2f, 0.32f, 0.42f), Gold)),
-        ("pressed", Box(new Color(0.12f, 0.2f, 0.28f), Gold)),
-        ("disabled", Box(new Color(0.0756f, 0.12084f, 0.18f, 0.35f), new Color(Gold, 0.1f))),
-    ];
-    static readonly float SmallSides = SmallBoxes.Max(b => b.Box.GetMinimumSize().X); // a small button's box, left and right of its text
-    const int SmallSize = 16;
+    // A small button's look: the shared style's compact cloth banner (Sts2Ui), its text 18 px with narrower sides than
+    // the style's own compact buttons, so the page's crowded bars and rows keep their room.
+    public const int SmallSize = 18;
+    const float SmallSide = 12; // the banner's room left and right of the text
     static readonly StyleBoxEmpty FlatBox = new() { ContentMarginLeft = 4, ContentMarginRight = 4 };
-    // ChoiceButton's chosen one: gold, a shade brighter under the mouse (the same size as the others).
-    static readonly (string State, StyleBox Box)[] ChosenBoxes =
-    [
-        ("normal", Box(new Color(Gold, 0.3f), Gold)),
-        ("hover", Box(new Color(Gold, 0.42f), Gold)),
-        ("pressed", Box(new Color(Gold, 0.3f), Gold)),
-    ];
-
-    static StyleBoxFlat Box(Color background, Color border)
-    {
-        var box = new StyleBoxFlat { BgColor = background, BorderColor = border, ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 0, ContentMarginBottom = 0 };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(3);
-        return box;
-    }
 
     // A small button's look and a flat one's (Flatten), each a Theme set on the button: one property instead of a
     // dozen overrides, on each of the ~500 buttons a 248-mod list makes (#46). What a look leaves out comes from the
-    // page, as it did. Made again when the font changes (with the game's language); buttons made before keep theirs.
-    static (Font Font, Theme Small, Theme Flat)? _looks;
+    // page, as it did. Made again when the style's theme is (with the game's language); buttons made before keep theirs.
+    // Chosen: ChoiceButton's chosen one, the style's green (Primary) banner.
+    static (Theme Source, Theme Small, Theme Flat, (string State, StyleBox Box)[] Chosen)? _looks;
 
     static (Theme Small, Theme Flat) Looks()
     {
-        var font = ModEntry.Font("res://themes/kreon_regular_shared.tres");
-        if (_looks is { } made && made.Font == font)
-            return (made.Small, made.Flat);
-        Theme Make(IEnumerable<(string State, StyleBox Box)> boxes, int size, params (string Name, Color Color)[] colors)
-        {
-            var theme = new Theme();
-            foreach (var (state, box) in boxes)
-                theme.SetStylebox(state, "Button", box);
-            theme.SetFont("font", "Button", font);
-            theme.SetFontSize("font_size", "Button", size);
-            foreach (var (name, color) in colors)
-                theme.SetColor(name, "Button", color);
-            return theme;
-        }
-        var small = Make(SmallBoxes, SmallSize, ("font_color", Cream), ("font_hover_color", Colors.White), ("font_disabled_color", new Color(Cream, 0.3f)));
-        // Flat: no box, the text bigger and dimmer, gold under the mouse; disabled as a small one.
-        var flat = Make(new[] { "normal", "hover", "pressed", "disabled" }.Select(state => (state, (StyleBox)FlatBox)), 18,
-            ("font_color", new Color(Cream, 0.6f)), ("font_hover_color", Gold), ("font_pressed_color", Gold), ("font_disabled_color", new Color(Cream, 0.3f)));
-        _looks = (font, small, flat);
-        return (small, flat);
+        var looks = AllLooks();
+        return (looks.Small, looks.Flat);
     }
 
-    // A plain, compact text button for inline actions: no art, a thin border, lit on hover.
+    static (Theme Source, Theme Small, Theme Flat, (string State, StyleBox Box)[] Chosen) AllLooks()
+    {
+        var ui = Ui.Theme;
+        if (_looks is { } made && made.Source == ui)
+            return made;
+        StyleBox Narrow(StyleBox box)
+        {
+            var narrow = (StyleBox)box.Duplicate();
+            narrow.ContentMarginLeft = narrow.ContentMarginRight = SmallSide;
+            return narrow;
+        }
+        var (compact, primary) = (Ui.Variation(Kind.Normal, compact: true), Ui.Variation(Kind.Primary, compact: true));
+        var small = new Theme();
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+            small.SetStylebox(state, "Button", Narrow(ui.GetStylebox(state, compact)));
+        small.SetStylebox("focus", "Button", ui.GetStylebox("focus", "Button"));
+        small.SetFont("font", "Button", ModEntry.Font("res://themes/kreon_bold_shared.tres"));
+        small.SetFontSize("font_size", "Button", SmallSize);
+        foreach (var name in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color" })
+            small.SetColor(name, "Button", ui.GetColor(name, "Button"));
+        small.SetColor("font_outline_color", "Button", ui.GetColor("font_outline_color", compact));
+        small.SetConstant("outline_size", "Button", ui.GetConstant("outline_size", compact));
+        // Flat: no box, the text dimmer, gold under the mouse.
+        var flat = new Theme();
+        foreach (var state in new[] { "normal", "hover", "pressed", "disabled" })
+            flat.SetStylebox(state, "Button", FlatBox);
+        flat.SetFont("font", "Button", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
+        flat.SetFontSize("font_size", "Button", 18);
+        foreach (var (name, color) in new[] { ("font_color", new Color(Cream, 0.6f)), ("font_hover_color", Gold), ("font_pressed_color", Gold), ("font_disabled_color", new Color(Cream, 0.3f)) })
+            flat.SetColor(name, "Button", color);
+        var chosen = new[] { "normal", "hover", "pressed", "hover_pressed" }.Select(state => (state, Narrow(ui.GetStylebox(state, primary)))).ToArray();
+        _looks = (ui, small, flat, chosen);
+        return _looks.Value;
+    }
+
+    // A small button's box, left and right of its text.
+    static float SmallSides => Looks().Small.GetStylebox("normal", "Button").GetMinimumSize().X;
+
+    // A compact button for inline actions: the shared style's small cloth banner.
     public static Button SmallButton(string text, Action onPressed, bool disabled = false, string? name = null)
     {
         var button = new Button
@@ -263,17 +264,19 @@ static class Menus
 
     // text cut with CutMark where a SmallButton showing it would be wider than `most`, its box included (a row's category).
     public static string SmallText(string text, float most) =>
-        RowTitles.Cut(ModEntry.Font("res://themes/kreon_regular_shared.tres"), text, SmallSize, most - SmallSides);
+        RowTitles.Cut(Looks().Small.GetFont("font", "Button"), text, SmallSize, most - SmallSides);
 
-    // One of a few side-by-side choices (the page bar's Show:): the chosen one lit gold, and it still presses.
+    // One of a few side-by-side choices (the page bar's Show:): the chosen one on the style's green banner, its text
+    // white, and it still presses.
     public static Button ChoiceButton(string text, bool chosen, Action onPressed, string? name = null)
     {
         var button = SmallButton(text, onPressed, name: name);
         if (!chosen)
             return button;
-        foreach (var (state, box) in ChosenBoxes)
+        foreach (var (state, box) in AllLooks().Chosen)
             button.AddThemeStyleboxOverride(state, box);
         button.AddThemeColorOverride("font_color", Colors.White);
+        button.AddThemeColorOverride("font_outline_color", Ui.Theme.GetColor("font_outline_color", Ui.Variation(Kind.Primary, compact: true)));
         return button;
     }
 

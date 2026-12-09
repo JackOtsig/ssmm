@@ -2156,7 +2156,7 @@ static partial class SelfTest
             Check("300 made-up rows: the pencil, a button, the line, a tag and its text, the note and the author styled as their overrides did "
                 + "(every theme item of their kind), at the old sizes (18, 16, 12, 13, 13; gap 6)", unlike.Count == 0
                 && pencil?.GetThemeFontSize("font_size") == 18 && pencil.GetThemeStylebox("normal") is StyleBoxEmpty
-                && button?.GetThemeFontSize("font_size") == 16 && button.GetThemeStylebox("normal") is StyleBoxFlat
+                && button?.GetThemeFontSize("font_size") == Menus.SmallSize && button.GetThemeStylebox("normal") is not StyleBoxFlat
                 && tagText?.GetThemeFontSize("font_size") == 12 && note?.GetThemeFontSize("normal_font_size") == 13
                 && author?.GetThemeFontSize("font_size") == 13 && line?.GetThemeConstant("separation") == 6, string.Join("; ", unlike.Take(6)));
             // The old overrides' own values, written out here, so a look changed by mistake (a colour, a font, a box)
@@ -2169,11 +2169,12 @@ static partial class SelfTest
                     && pencil.GetThemeColor("font_hover_color") == gold && pencil.GetThemeColor("font_pressed_color") == gold
                     && pencil.GetThemeColor("font_disabled_color") == new Color(cream, 0.3f)
                     && pencil.GetThemeStylebox("hover") is StyleBoxEmpty { ContentMarginLeft: 4, ContentMarginRight: 4 }),
-                ("button", button?.GetThemeFont("font") == kreon && button.GetThemeColor("font_color") == cream
-                    && button.GetThemeColor("font_hover_color") == Colors.White && button.GetThemeColor("font_disabled_color") == new Color(cream, 0.3f)
-                    && button.GetThemeStylebox("normal") is StyleBoxFlat { } normal && normal.BgColor == new Color(0.0756f, 0.12084f, 0.18f, 0.7f)
-                    && normal.BorderColor == new Color(gold, 0.35f) && button.GetThemeStylebox("hover") is StyleBoxFlat { } hover
-                    && hover.BgColor == new Color(0.2f, 0.32f, 0.42f) && hover.BorderColor == gold),
+                // A button: the shared style's compact banner (its own box per state, narrower sides), bold, cream.
+                ("button", button?.GetThemeFont("font") == ModEntry.Font("res://themes/kreon_bold_shared.tres") && button.GetThemeColor("font_color") == Sts2Ui.Ui.Cream
+                    && button.GetThemeColor("font_hover_color") == Sts2Ui.Ui.Cream && button.GetThemeColor("font_disabled_color") == new Color(Sts2Ui.Ui.Cream, 0.5f)
+                    && button.GetThemeStylebox("normal") is { ContentMarginLeft: 12, ContentMarginRight: 12 } normal
+                    && button.GetThemeStylebox("hover") is { } hover && hover != normal
+                    && button.GetThemeConstant("outline_size") == Sts2Ui.Ui.Theme.GetConstant("outline_size", "Sts2Compact")),
                 ("tag", chip != null && tag?.GetThemeStylebox("panel") is StyleBoxFlat { CornerRadiusTopLeft: 2, ContentMarginTop: 0 } panel
                     && panel.BgColor == new Color(chip.Color, chip.Custom ? 0.1f : 0.2f) && tagText?.GetThemeFont("font") == kreon
                     && tagText.GetThemeColor("font_color") == chip.Color),
