@@ -3,6 +3,17 @@
 What changed in each Workshop release, for players. Each version's first line is its Workshop change note
 (`changeNote` in `workshop/workshop.json`), word for word.
 
+## SSMM 0.3.0 (2026-12-08)
+
+- settings made with BaseLib, ModConfig, JmcModLib and KitLib show up in the Control Panel and in the mod's Settings
+  button, on the modding page and during a run
+- RitsuLib's settings pages open from the Control Panel too, during a run as well
+- a search box in the Control Panel when many mods are in it
+- settings can be a colour
+- a mod's own file with the name SSMM uses is never written over
+- for mod authors: level 3 of the page standard. If your mod already has settings in a class or an object, one line points
+  SSMM at them. The guide, docs/MOD-PAGES.md, starts with that. Pages made for 0.1 and 0.2 work unchanged.
+
 ## SSMM 0.2.0 (2026-12-08)
 
 - buttons can ask before they replace or delete something, and say why they can't be used right now

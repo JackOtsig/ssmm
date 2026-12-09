@@ -86,11 +86,23 @@ static partial class Imported
         return count;
     }
 
-    static readonly Dictionary<string, Type> Types = [];
+    static readonly Dictionary<string, Type?> Types = [];
+    static int _assemblies;
 
-    // Only what's found is kept: a library can load after us.
-    static Type? Named(string name) => Types.TryGetValue(Prefix + name, out var known) ? known
-        : Bmm.TypeNamed(Prefix + name) is { } type ? Types[Prefix + name] = type : null;
+    // Kept, as looking through every assembly is slow. One that isn't there is looked for again once more are loaded.
+    static Type? Named(string name)
+    {
+        var loaded = AppDomain.CurrentDomain.GetAssemblies().Length;
+        if (loaded != _assemblies)
+        {
+            _assemblies = loaded;
+            foreach (var missing in Types.Where(t => t.Value == null).Select(t => t.Key).ToList())
+                Types.Remove(missing);
+        }
+        if (!Types.TryGetValue(Prefix + name, out var type))
+            Types[Prefix + name] = type = Bmm.TypeNamed(Prefix + name);
+        return type;
+    }
 
     static object? Get(object? of, string name) => of?.GetType().GetProperty(name, Any)?.GetValue(of);
     static T? Get<T>(object? of, string name) => Get(of, name) is T value ? value : default;
