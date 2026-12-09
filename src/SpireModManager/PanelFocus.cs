@@ -123,7 +123,7 @@ static class PanelFocus
     public static void Wire(Node under)
     {
         foreach (var node in under.FindChildren("*", "Control", true, false))
-            if (node is BaseButton or LineEdit or Slider && node is Control control && !control.HasMeta(WiredMeta))
+            if (node is BaseButton and not ColorPickerButton or LineEdit or Slider && node is Control control && !control.HasMeta(WiredMeta))
             {
                 control.SetMeta(WiredMeta, true);
                 Mode(control, Directional);

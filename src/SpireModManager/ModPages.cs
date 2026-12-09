@@ -34,14 +34,15 @@ static partial class ModPages
         public static implicit operator bool(Result result) => result.Outcome == Outcome.Changed;
     }
 
-    public sealed class Page(Mod mod, Type type, List<Setting> settings, List<ModAction> actions, string backup)
+    // type: the mod's class, or null for settings another library has (Imported).
+    public sealed class Page(Mod? mod, Type? type, IReadOnlyList<Setting> settings, IReadOnlyList<ModAction> actions, string backup)
     {
-        public Mod Mod => mod;
-        public string Id => mod.manifest?.id ?? "";
-        public string Name => mod.manifest?.name ?? Id;
+        public Mod? Mod => mod;
+        public string Id { get; init; } = mod?.manifest?.id ?? "";
+        public string Name { get; init; } = mod?.manifest?.name ?? mod?.manifest?.id ?? "";
         public IReadOnlyList<Setting> Settings => settings;
         public IReadOnlyList<ModAction> Actions => actions;
-        public string File { get; } = Path.Combine(mod.path, $"{mod.manifest?.id}.settings.json");
+        public string File { get; } = Path.Combine(mod?.path ?? "", $"{mod?.manifest?.id}.settings.json");
         public string Backup => backup;
         // The saved values, with those of settings this version of the mod doesn't have.
         public JsonObject Saved { get; set; } = [];
@@ -49,13 +50,20 @@ static partial class ModPages
         public List<KeyValuePair<string, JsonNode?>> Others { get; set; } = [];
         // What was left out of the page or had to be guessed, for its author (PageCheck).
         public IReadOnlyList<string> Problems { get; init; } = [];
+        // Where another library has the settings: which; what it does after a change; its own drawn pages; and whether it
+        // has more than can be shown here.
+        public Imported.Library? From { get; init; }
+        public Action<bool>? Changed { get; init; } // true: more than the one setting
+        public IReadOnlyList<(string Title, Func<object?> Build)> Drawn { get; init; } = [];
+        public bool Partly { get; init; }
+        public bool HasSettings => settings.Count + Drawn.Count > 0;
 
         // The mod's own translation of its labels, where it has one.
         public string Say(string text)
         {
             try
             {
-                return Hook(type, TranslateHook, typeof(string))?.Invoke(null, [text]) as string ?? text;
+                return type == null ? text : Hook(type, TranslateHook, typeof(string))?.Invoke(null, [text]) as string ?? text;
             }
             catch (Exception)
             {
@@ -64,15 +72,17 @@ static partial class ModPages
         }
 
         // Tells the mod its settings were loaded or changed.
-        public void Tell()
+        public void Tell(bool all = false)
         {
             try
             {
-                Hook(type, ChangedHook)?.Invoke(null, null);
+                Changed?.Invoke(all);
+                if (type != null)
+                    Hook(type, ChangedHook)?.Invoke(null, null);
             }
             catch (Exception e)
             {
-                Log.Error($"[{ModEntry.ModId}] {Id}'s {ClassName}.{ChangedHook} failed: {Cause(e)}");
+                Log.Error($"[{ModEntry.ModId}] {Id}'s {(type == null ? From?.ToString() : $"{ClassName}.{ChangedHook}")} failed: {Cause(e)}");
             }
         }
     }
@@ -200,19 +210,29 @@ static partial class ModPages
     public static Result Reset(Page page)
     {
         string? failed = null;
-        foreach (var setting in page.Settings.Where(s => s.Resets && s.Blocked() == null))
+        // Another library's mods are only told of values that change, as by its own menu.
+        foreach (var setting in page.Settings.Where(s => s.Resets && s.Blocked() == null && (page.From == null || !Same(s.Value, s.Default))))
             if (setting.Give(setting.Default) is { } why)
                 failed ??= why;
             else if (setting.Stored)
                 page.Saved.Remove(setting.SavedAs);
-        var done = Done(page);
+        var done = Done(page, all: true);
         return failed == null ? done : new(Outcome.Failed, failed);
     }
 
-    static Result Done(Page page)
+    // Runs a button among another library's settings.
+    public static Result Press(Page page, Setting button)
+    {
+        if (button.Give(null) is { } why)
+            return new(Outcome.Failed, why);
+        page.Tell(all: true);
+        return new(Outcome.Changed);
+    }
+
+    static Result Done(Page page, bool all = false)
     {
         var saved = !page.Settings.Any(s => s.Stored) || Save(page);
-        page.Tell();
+        page.Tell(all);
         return new(saved ? Outcome.Changed : Outcome.NotSaved);
     }
 

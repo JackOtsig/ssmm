@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Logging;
 
 namespace SpireModManager;
 
@@ -20,16 +21,27 @@ static partial class ControlPanel
 
         // One setting can turn others off or on (BlockedBy), so every row looks again after a change.
         var refresh = new List<Action>();
-        void Set(ModPages.Setting setting, object value)
+        var find = "";
+        var found = new List<(Control Row, ModPages.Setting Setting, Label? Heading)>();
+        void Look()
         {
-            Say(ModPages.Set(page, setting, value));
             foreach (var row in refresh)
                 row();
+            foreach (var (row, setting, _) in found)
+                if (GodotObject.IsInstanceValid(row))
+                    row.Visible = setting.Shown && Has(find, page.Say(setting.Label), setting.About is { } about ? page.Say(about) : null, setting.Heading is { } h ? page.Say(h) : null);
+            foreach (var title in found.Select(f => f.Heading).OfType<Label>().Distinct())
+                if (GodotObject.IsInstanceValid(title))
+                    title.Visible = found.Any(f => f.Heading == title && f.Row.Visible);
+        }
+        void Set(ModPages.Setting setting, object? value)
+        {
+            Say(setting.IsButton ? ModPages.Press(page, setting) : ModPages.Set(page, setting, value));
+            Look();
         }
 
         string? heading = null;
         Label? under = null;
-        var found = new List<(Control Row, ModPages.Setting Setting, Label? Heading)>();
         foreach (var setting in page.Settings)
         {
             if (setting.Heading != heading)
@@ -47,11 +59,14 @@ static partial class ControlPanel
         if (page.Settings.Count > ManySettings)
             Find(frame, text =>
             {
-                foreach (var (row, setting, _) in found)
-                    row.Visible = Has(text, page.Say(setting.Label), setting.About is { } about ? page.Say(about) : null, setting.Heading is { } h ? page.Say(h) : null);
-                foreach (var title in found.Select(f => f.Heading).OfType<Label>().Distinct())
-                    title.Visible = found.Any(f => f.Heading == title && f.Row.Visible);
+                find = text;
+                Look();
             });
+        Look();
+        foreach (var (title, build) in page.Drawn)
+            frame.Rows.AddChild(Drawn(page, title, build));
+        if (page.Partly)
+            frame.Rows.AddChild(Named(Words(Menus.Format("SPIRE_MOD_MANAGER.SETTINGS_PARTLY", ("library", page.From?.ToString() ?? "")), 16, Dim), "Partly"));
         frame.Column.AddChild(problem);
         frame.Column.MoveChild(problem, frame.Buttons.GetIndex());
         Say(before ?? default);
@@ -80,7 +95,28 @@ static partial class ControlPanel
         problem.Visible = problem.Text.Length > 0;
     }
 
-    static Control SettingRow(Node owner, ModPages.Page page, ModPages.Setting setting, Action<object> set, List<Action> refresh, Action again)
+    // A page a library draws itself, under its title.
+    static Control Drawn(ModPages.Page page, string title, Func<object?> build)
+    {
+        var box = new VBoxContainer { Name = "Drawn", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        if (page.Drawn.Count > 1)
+            box.AddChild(Words(title, 20, Modal.Gold, bold: true));
+        try
+        {
+            if (build() is not Control body)
+                throw new InvalidOperationException("it made nothing to show");
+            body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            box.AddChild(body);
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"[{ModEntry.ModId}] Couldn't show {page.Id}'s {title} ({page.From}): {e}");
+            box.AddChild(Words(Menus.Format("SPIRE_MOD_MANAGER.RUN_FAILED", ("error", e.Message)), 17, Failed));
+        }
+        return box;
+    }
+
+    static Control SettingRow(Node owner, ModPages.Page page, ModPages.Setting setting, Action<object?> set, List<Action> refresh, Action again)
     {
         var row = Row(setting.Key);
         var label = Labelled(page, setting.Label, setting.About);
@@ -92,9 +128,11 @@ static partial class ControlPanel
         // Its control, and what brings it in line: whether it can be changed, and the value as it is now.
         var (control, update) =
             setting.IsChecklist ? ChecklistButton(owner, page, setting, again)
+            : setting.IsButton ? PressButton(setting, set)
             : setting.Type == typeof(bool) ? Choices([(Menus.Text("SPIRE_MOD_MANAGER.SETTING_ON"), true), (Menus.Text("SPIRE_MOD_MANAGER.SETTING_OFF"), false)], setting, set)
             : setting.Choices is { } choices ? Choices([.. choices.Select(c => (page.Say(setting.ChoiceLabel(c)), c))], setting, set)
             : setting.Type == typeof(Key) ? KeyButton(setting, set)
+            : setting.Type == typeof(Color) ? ColorButton(setting, set)
             : setting.Range is { } range ? Slider(setting, range, set)
             : TextBox(setting, set);
         row.AddChild(control);
@@ -124,7 +162,7 @@ static partial class ControlPanel
     }
 
     // Side by side, the chosen one lit and ticked; a long list wraps.
-    static (Control, Action<bool>) Choices(List<(string Label, object Value)> choices, ModPages.Setting setting, Action<object> set)
+    static (Control, Action<bool>) Choices(List<(string Label, object Value)> choices, ModPages.Setting setting, Action<object?> set)
     {
         Container box = choices.Count > 3 ? new HFlowContainer { CustomMinimumSize = new Vector2(Inner / 2, 0), Alignment = FlowContainer.AlignmentMode.End } : new HBoxContainer();
         (box.Name, box.SizeFlagsVertical) = ("Choices", Control.SizeFlags.ShrinkCenter);
@@ -164,7 +202,7 @@ static partial class ControlPanel
     }
 
     // Shown as it moves, set when it's let go.
-    static (Control, Action<bool>) Slider(ModPages.Setting setting, (double Min, double Max) range, Action<object> set)
+    static (Control, Action<bool>) Slider(ModPages.Setting setting, (double Min, double Max) range, Action<object?> set)
     {
         var whole = setting.Type == typeof(int);
         var box = new HBoxContainer { Name = "Slider", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
@@ -174,7 +212,19 @@ static partial class ControlPanel
             Name = "Bar", MinValue = range.Min, MaxValue = range.Max, Step = setting.Step, CustomMinimumSize = new Vector2(220, 24), FocusMode = Control.FocusModeEnum.None,
             Scrollable = false, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
-        string Text(double value) => value.ToString(whole ? "0" : "0.####", Menus.Culture);
+        string Text(double value)
+        {
+            try
+            {
+                if (setting.NumberWords != null)
+                    return setting.NumberWords(value);
+            }
+            catch (FormatException)
+            {
+                // the mod's format isn't one: the plain number
+            }
+            return value.ToString(whole ? "0" : "0.####", Menus.Culture);
+        }
         var number = Named(Words("", 18, Modal.Cream), "Number");
         (number.CustomMinimumSize, number.HorizontalAlignment, number.SizeFlagsHorizontal) = (new Vector2(64, 0), HorizontalAlignment.Right, Control.SizeFlags.Fill);
         // A value between two stops (from the file, or the mod's own) is shown as it is until the slider is moved.
@@ -197,7 +247,7 @@ static partial class ControlPanel
     }
 
     // Set on Enter, on leaving the box and on closing the dialog. A number that doesn't read as one goes back.
-    static (Control, Action<bool>) TextBox(ModPages.Setting setting, Action<object> set)
+    static (Control, Action<bool>) TextBox(ModPages.Setting setting, Action<object?> set)
     {
         string Shown() => Convert.ToString(setting.Value, Menus.Culture) ?? "";
         var box = new LineEdit { Name = "Text", Text = Shown(), CustomMinimumSize = new Vector2(Inner / 2 - 40, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
@@ -213,6 +263,7 @@ static partial class ControlPanel
                 set(Convert.ChangeType(setting.Type == typeof(int) ? Math.Round(number, MidpointRounding.AwayFromZero) : number, setting.Type));
             box.Text = Shown();
         }
+        box.MaxLength = setting.MostLetters;
         box.TextSubmitted += _ => Commit();
         box.FocusExited += Commit;
         box.TreeExiting += Commit;
@@ -224,17 +275,63 @@ static partial class ControlPanel
         });
     }
 
+    static (Control, Action<bool>) PressButton(ModPages.Setting setting, Action<object?> set)
+    {
+        var button = Menus.SmallButton(setting.ButtonWords ?? setting.Label, () => Callable.From(() => set(null)).CallDeferred(), name: "Press");
+        button.AddThemeFontSizeOverride("font_size", 18);
+        (button.SizeFlagsVertical, button.CustomMinimumSize) = (Control.SizeFlags.ShrinkCenter, new Vector2(84, 32));
+        return (button, allowed => button.Disabled = !allowed);
+    }
+
+    // The colour, which opens Godot's picker, and its code to type: the picker needs a mouse.
+    static (Control, Action<bool>) ColorButton(ModPages.Setting setting, Action<object?> set)
+    {
+        var box = new HBoxContainer { Name = "Color", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        box.AddThemeConstantOverride("separation", 10);
+        Color Now() => setting.Value is Color color ? color : Colors.White;
+        static string Code(Color color) => "#" + color.ToHtml(color.A < 1);
+        var picker = new ColorPickerButton { Name = "Picker", Color = Now(), CustomMinimumSize = new Vector2(64, 32), FocusMode = Control.FocusModeEnum.None };
+        var code = new LineEdit { Name = "Code", Text = Code(Now()), MaxLength = 9, CustomMinimumSize = new Vector2(120, 0) };
+        Lettering(code, 18);
+        void Commit()
+        {
+            if (code.Text != Code(Now()) && Color.HtmlIsValid(code.Text))
+                set(Color.FromHtml(code.Text));
+            code.Text = Code(Now());
+        }
+        picker.PopupClosed += () =>
+        {
+            if (picker.Color != Now())
+                set(picker.Color);
+        };
+        code.TextSubmitted += _ => Commit();
+        code.FocusExited += Commit;
+        code.TreeExiting += Commit;
+        box.AddChild(picker);
+        box.AddChild(code);
+        return (box, allowed =>
+        {
+            (picker.Disabled, code.Editable, picker.Color) = (!allowed, allowed, Now());
+            if (!code.HasFocus())
+                code.Text = Code(Now());
+        });
+    }
+
     // Shows its key; pressed, it takes the next one. Escape, or the focus going elsewhere, keeps the old one.
-    static (Control, Action<bool>) KeyButton(ModPages.Setting setting, Action<object> set)
+    static (Control, Action<bool>) KeyButton(ModPages.Setting setting, Action<object?> set)
     {
         var button = Menus.SmallButton("", () => { }, name: "Key");
         button.AddThemeFontSizeOverride("font_size", 18);
         (button.SizeFlagsVertical, button.CustomMinimumSize) = (Control.SizeFlags.ShrinkCenter, new Vector2(160, 32));
         var waiting = false;
+        // Where it can be none.
+        var clear = setting.AnyKeys ? Button("SPIRE_MOD_MANAGER.CLEAR", () => set(Key.None), "ClearKey") : null;
         void Put()
         {
             waiting = false;
-            button.Text = setting.Value is Key key ? OS.GetKeycodeString(key) : "";
+            button.Text = setting.Value is not Key key ? "" : key == Key.None ? Menus.Text("SPIRE_MOD_MANAGER.NO_KEY") : OS.GetKeycodeString(key);
+            if (clear != null)
+                clear.Disabled = button.Disabled || setting.Value is Key.None;
         }
         Put();
         button.Pressed += () =>
@@ -257,7 +354,7 @@ static partial class ControlPanel
             button.AcceptEvent();
             if (!key.Pressed || key.Keycode is Key.Shift or Key.Ctrl or Key.Alt or Key.Meta)
                 return;
-            var pressed = key.Keycode;
+            var pressed = setting.AnyKeys && key.Keycode != Key.Escape ? key.GetKeycodeWithModifiers() : key.Keycode;
             Callable.From(() =>
             {
                 if (!GodotObject.IsInstanceValid(button))
@@ -268,7 +365,14 @@ static partial class ControlPanel
             }).CallDeferred(); // the key is still PanelFocus's to see, as one this is waiting for
         };
         button.SetMeta(WaitingMeta, Callable.From(() => waiting));
-        return (button, allowed =>
+        Control control = button;
+        if (clear != null)
+        {
+            control = new HBoxContainer { Name = "KeyRow", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            control.AddChild(button);
+            control.AddChild(clear);
+        }
+        return (control, allowed =>
         {
             button.Disabled = !allowed;
             if (!waiting)

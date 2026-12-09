@@ -1,10 +1,12 @@
 using System.Reflection;
 using Godot;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.ModdingScreen;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace SpireModManager;
 
@@ -17,9 +19,9 @@ namespace SpireModManager;
 // registered. Main thread only, as both libraries' registries are.
 static class SettingsLink
 {
-    public enum Library { RitsuLib, BaseLib, ModMenu }
+    public enum Library { RitsuLib, BaseLib, ModMenu, Imported }
 
-    // What the button opens: RitsuLib's (mod id, page id), or BaseLib's registry key.
+    // What the button opens: RitsuLib's (mod id, page id), BaseLib's registry key, or one of Imported's (its library as PageId).
     public sealed record Target(Library Library, string Key, string? PageId);
 
 #if DEVTOOLS
@@ -41,6 +43,7 @@ static class SettingsLink
     // Detection per mod copy, cleared when a registry changes (Fingerprint).
     static readonly Dictionary<string, Target?> Found = [];
     static object? _fingerprint;
+    static List<ModPages.Page> _imported = [];
 
     static string CopyKey(Mod mod) => $"{mod.manifest?.id}|{Copies.CopyOf(mod)}";
 
@@ -55,6 +58,7 @@ static class SettingsLink
         if (!Equals(fingerprint, _fingerprint))
         {
             (_fingerprint, Owners) = (fingerprint, null);
+            _imported = Imported.All();
             Found.Clear();
         }
         var key = CopyKey(mod);
@@ -87,9 +91,13 @@ static class SettingsLink
         var pages = Ritsu.Pages();
         if (pages.FirstOrDefault(p => p.Source is { } source && OwnerOf(source) == mod) is { } own)
             return new Target(Library.RitsuLib, own.ModId, own.Id);
-        // 2. Its BaseLib page.
-        if (Base.KeyFor(mod) is { } key)
+        // 2. Its settings in another library, shown by us: all of them, else BaseLib's own page (only the main menu has
+        // it), else those we can show.
+        var here = _imported.FirstOrDefault(p => p.Mod == mod);
+        if ((here == null || here is { Partly: true, From: Imported.Library.BaseLib }) && !InRun && Base.KeyFor(mod) is { } key)
             return new Target(Library.BaseLib, key, null);
+        if (here != null)
+            return new Target(Library.Imported, id, here.From.ToString());
         // 3. A RitsuLib page registered under its id by other code (a mirror never counts).
         if (pages.FirstOrDefault(p => p.Source == null && string.Equals(p.ModId, id, StringComparison.OrdinalIgnoreCase)) is { } byId)
             return new Target(Library.RitsuLib, byId.ModId, byId.Id);
@@ -97,14 +105,22 @@ static class SettingsLink
     }
 
     // Changes when a mod registers a page in either library: RitsuLib's page snapshot (a new list on each register) and
-    // BaseLib's registry count.
-    static object Fingerprint() => (Ritsu.Snapshot(), Base.Count());
+    // BaseLib's registry count; and by where we are.
+    static object Fingerprint() => (Ritsu.Snapshot(), Base.Count(), Imported.Count(), Surface);
+
+    static bool InRun => RunManager.Instance is { IsInProgress: true };
+
+    // Where we are, as RitsuLib's pages say where they show: the main menu, a run, a fight.
+    static int Surface => !InRun ? 1 : CombatManager.Instance is { IsInProgress: true } ? 4 : 2;
+
+    // Settings no mod that's loaded could be found for, under the name they gave.
+    public static IEnumerable<ModPages.Page> Strays => _imported.Where(p => p.Mod == null);
 
     // Which loaded mod an assembly belongs to: one in its assemblies, else the one whose folder holds the file (the
     // longest such folder, and only where a single loaded mod has it: a Workshop item with several manifests shares one).
     static Dictionary<Assembly, Mod?>? Owners;
 
-    static Mod? OwnerOf(Assembly assembly)
+    public static Mod? OwnerOf(Assembly assembly)
     {
         Owners ??= [];
         if (Owners.TryGetValue(assembly, out var known))
@@ -170,6 +186,9 @@ static class SettingsLink
                 case Library.ModMenu when ModPages.For(mod) is { } own:
                     ControlPanel.ShowSettings(page, own);
                     break;
+                case Library.Imported when Imported.For(mod) is { } theirs:
+                    ControlPanel.ShowSettings(page, theirs);
+                    break;
             }
             Log.Info($"[{ModEntry.ModId}] Opened {mod.manifest?.id}'s settings ({target.Library})");
         }
@@ -183,6 +202,26 @@ static class SettingsLink
             if (Found.GetValueOrDefault(key) == null || Failed.Contains(key))
                 ModDetails.PlaceSettings(container, mod);
         }
+    }
+
+    // Opens a library's own page from the Control Panel, which closes for it; false where it didn't open.
+    public static bool OpenFromPanel(Node owner, Mod mod, Target target)
+    {
+        try
+        {
+            var page = owner as Control;
+            var list = History.CurrentMods();
+            ControlPanel.Close();
+            if (target.Library == Library.RitsuLib)
+                Ritsu.Open(target, mod, InRun ? null : page, list);
+            else if (page != null)
+                Base.Open(target, page, list);
+        }
+        catch (Exception e)
+        {
+            Fail(mod, target, e is TargetInvocationException { InnerException: { } inner } ? inner.Message : e.Message);
+        }
+        return !FailedFor(mod) && For(mod) != null;
     }
 
     // The screen the panel is on (our Modding page).
@@ -254,7 +293,7 @@ static class SettingsLink
         // The registry's snapshot (a new one after each register), for the fingerprint.
         public static object? Snapshot() => Resolve() ? _pages?.Invoke(null, null) : null;
 
-        // The top-level pages it would show on the main menu, with something in them, in its own order.
+        // The top-level pages it would show where we are, with something in them, in its own order.
         public static List<Page> Pages()
         {
             if (Snapshot() is not System.Collections.IEnumerable all)
@@ -264,7 +303,7 @@ static class SettingsLink
             {
                 if (page == null || _modId?.GetValue(page) is not string modId || _id?.GetValue(page) is not string id || Mirror(id)
                     || _parent?.GetValue(page) is string { Length: > 0 }
-                    || _surfaces?.GetValue(page) is not { } surfaces || (Convert.ToInt32(surfaces) & 1) == 0 // MainMenu = 1
+                    || _surfaces?.GetValue(page) is not { } surfaces || (Convert.ToInt32(surfaces) & Surface) == 0
                     || _sections?.GetValue(page) is not System.Collections.ICollection { Count: > 0 } || !Visible(page))
                     continue;
                 pages.Add(new Page(modId, id, _source?.GetValue(page) as Assembly));
@@ -288,7 +327,7 @@ static class SettingsLink
 
         // Its overlay over our page; Esc or its back closes it. Our page isn't hidden, so its return is watched for:
         // where the mod list changed under it (RitsuLib's own load order or Workshop pages), the page reads it again.
-        public static void Open(Target target, Mod mod, Control page, IReadOnlyList<History.ModEntry> list)
+        public static void Open(Target target, Mod mod, Control? page, IReadOnlyList<History.ModEntry> list)
         {
             if (!Resolve())
                 throw new InvalidOperationException("RitsuLib isn't there");
@@ -296,7 +335,8 @@ static class SettingsLink
             var type = result?.GetType();
             if (type?.GetProperty("Success")?.GetValue(result) is true)
             {
-                PageVisits.WatchOverlay(page, list);
+                if (page != null)
+                    PageVisits.WatchOverlay(page, list);
                 return;
             }
             var code = type?.GetProperty("Code")?.GetValue(result) as string ?? "no result";

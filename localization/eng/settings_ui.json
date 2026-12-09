@@ -537,6 +537,8 @@
   "SPIRE_MOD_MANAGER.ASK_RESET": "This puts {mod}'s settings back to their defaults.",
   "SPIRE_MOD_MANAGER.ASK_RESET_YES": "Reset",
   "SPIRE_MOD_MANAGER.PRESS_KEY": "Press a key..",
+  "SPIRE_MOD_MANAGER.NO_KEY": "None",
+  "SPIRE_MOD_MANAGER.SETTINGS_PARTLY": "Some of this mod's settings can't be shown here. They're in {library}'s own menu.",
   "SPIRE_MOD_MANAGER.CHECKLIST_COUNT": "{on} of {all}",
   "SPIRE_MOD_MANAGER.CHECKLIST_ALL": "All",
   "SPIRE_MOD_MANAGER.CHECKLIST_NONE": "None"

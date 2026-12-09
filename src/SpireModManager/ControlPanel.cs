@@ -2,6 +2,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu;
 
@@ -36,7 +37,37 @@ static partial class ControlPanel
     public static bool IsOpen => Modal.IsOpen(Name);
 
     // A mod besides ours has something here.
-    public static bool AnyOthers => ModPages.All.Any(p => p.Id != ModEntry.ModId && p.Settings.Count + p.Actions.Count > 0);
+    public static bool AnyOthers => Listed().Any(m => m.Id != ModEntry.ModId);
+
+    // A mod in the panel: its actions, and what opens its settings (null for none).
+    sealed record Entry(string Id, string Name, ModPages.Page? Page, Action<Node>? Settings);
+
+    // Every loaded mod with something here: a page of its own, or settings in a library (SettingsLink). Ours first, then by name.
+    static List<Entry> Listed()
+    {
+        var entries = new List<Entry>();
+        foreach (var mod in ModManager.Mods.Where(m => m.state == ModLoadState.Loaded && m.manifest?.id != null))
+        {
+            var target = SettingsLink.For(mod);
+            var page = ModPages.For(mod);
+            if (target != null || page is { Actions.Count: > 0 })
+                entries.Add(new(mod.manifest?.id ?? "", mod.manifest?.name ?? mod.manifest?.id ?? "", page, target == null || SettingsLink.FailedFor(mod) ? null : owner => OpenSettings(owner, mod, target)));
+        }
+        // Made-up mods of the self-test's, which the game doesn't have.
+        entries.AddRange(ModPages.All.Where(p => (p.HasSettings || p.Actions.Count > 0) && entries.All(e => e.Page != p))
+            .Select(p => new Entry(p.Id, p.Name, p, p.HasSettings ? owner => ShowSettings(owner, p, fromPanel: true) : null)));
+        entries.AddRange(SettingsLink.Strays.Select(p => new Entry(p.Id, p.Name, null, owner => ShowSettings(owner, p, fromPanel: true))));
+        return [.. entries.OrderBy(e => e.Id != ModEntry.ModId).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    static void OpenSettings(Node owner, Mod mod, SettingsLink.Target target)
+    {
+        if ((target.Library == SettingsLink.Library.ModMenu ? ModPages.For(mod) : target.Library == SettingsLink.Library.Imported ? Imported.For(mod) : null) is { } page)
+            ShowSettings(owner, page, fromPanel: true);
+        else if (target.Library is SettingsLink.Library.ModMenu or SettingsLink.Library.Imported || !SettingsLink.OpenFromPanel(owner, mod, target))
+            Show(owner); // gone, or it didn't open: without its button
+    }
+
     public static bool Close() => Modal.Close(Name);
 
     // Escape, F3 and a controller's cancel: back to what this was opened from, or closed. True when there was one.
@@ -54,18 +85,32 @@ static partial class ControlPanel
     {
         if (Frame(owner, PanelView, Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL"), () => Close()) is not { } frame)
             return;
-        // Ours first, then by name.
-        foreach (var page in ModPages.All.Where(p => p.Settings.Count + p.Actions.Count > 0).OrderBy(p => p.Id != ModEntry.ModId).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
+        var mods = Listed();
+        var found = new List<(Control Row, string[] Texts)>();
+        foreach (var mod in mods)
         {
-            var head = Row($"Head_{page.Id}");
-            head.AddChild(Words(page.Name, 22, Modal.Gold, bold: true));
-            if (page.Settings.Count > 0)
-                head.AddChild(Button("SPIRE_MOD_MANAGER.SETTINGS", () => ShowSettings(owner, page, fromPanel: true), "SettingsButton"));
+            var head = Row($"Head_{mod.Id}");
+            head.AddChild(Words(mod.Name, 22, Modal.Gold, bold: true));
+            if (mod.Settings is { } open)
+                head.AddChild(Button("SPIRE_MOD_MANAGER.SETTINGS", () => open(owner), "SettingsButton"));
             frame.Rows.AddChild(head);
-            foreach (var action in page.Actions)
-                frame.Rows.AddChild(ActionRow(owner, page, action));
+            string[] actions = [.. mod.Page?.Actions.Select(a => mod.Page.Say(a.Label)) ?? []];
+            found.Add((head, [mod.Name, .. actions]));
+            foreach (var action in mod.Page?.Actions ?? [])
+                if (mod.Page is { } page)
+                {
+                    var row = ActionRow(owner, page, action);
+                    frame.Rows.AddChild(row);
+                    found.Add((row, [mod.Name, page.Say(action.Label)]));
+                }
         }
-        if (!AnyOthers)
+        if (mods.Count > ManySettings)
+            Find(frame, text =>
+            {
+                foreach (var (row, texts) in found)
+                    row.Visible = Has(text, texts);
+            });
+        if (mods.All(m => m.Id == ModEntry.ModId))
             frame.Rows.AddChild(Words(Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL_NONE"), 18, Dim));
         frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton"));
         frame.Ready();

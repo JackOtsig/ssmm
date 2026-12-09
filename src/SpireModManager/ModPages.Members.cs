@@ -34,39 +34,61 @@ static partial class ModPages
 
     public sealed class Setting
     {
-        readonly PropertyInfo _member;
+        readonly Func<object?> _get;
+        readonly Action<object?> _set;
+        readonly Type? _page;
+        readonly string _owner; // whose it is, for the log
         readonly Func<string?>? _blocked;
         readonly MethodInfo? _options, _check;
         readonly HashSet<string> _failed = []; // what failed, each logged once
 
-        public string Key => _member.Name;
-        public Type Type => _member.PropertyType;
+        public string Key { get; }
+        public Type Type { get; }
         // Its name in the file: [JsonPropertyName] keeps the old one when a property is renamed.
         public string SavedAs { get; }
         // False with [JsonIgnore]: the mod keeps the value itself.
         public bool Stored { get; }
-        public object? Default { get; }
+        public object? Default { get; init; }
         // Reset leaves a value the mod keeps itself alone, unless it says the default.
-        public bool Resets { get; }
-        public string Label { get; }
-        public string? About { get; }
-        public string? Heading { get; }
-        public (double Min, double Max)? Range { get; }
-        public double Step { get; }
-        public When Applies { get; }
+        public bool Resets { get; init; }
+        public string Label { get; init; }
+        public string? About { get; init; }
+        public string? Heading { get; init; }
+        public (double Min, double Max)? Range { get; init; }
+        public double Step { get; init; }
+        public When Applies { get; init; }
         public bool HostDecides { get; }
         // The values to pick from: an enum's, or [AllowedValues]; null for any.
-        public IReadOnlyList<object>? Choices { get; }
+        public IReadOnlyList<object>? Choices { get; init; }
         public bool IsChecklist => Type == typeof(HashSet<string>);
         // What it was once the saved settings were applied: what a mod that reads it at startup has.
         public object? AtLaunch { get; set; }
+
+        // Only where another library has them (Imported). Whether it's shown now; whether it takes a value; a choice's
+        // words; a slider's number in words; the longest text; a key with Ctrl and such, or none at all.
+        public Func<bool>? ShownWhen { get; init; }
+        public Func<object, bool>? Accepts { get; init; }
+        public Func<object, string>? ChoiceWords { get; init; }
+        public Func<double, string>? NumberWords { get; init; }
+        public int MostLetters { get; init; }
+        public bool AnyKeys { get; init; }
+        // A button among the settings (its type is void): its words. Give runs it.
+        public string? ButtonWords { get; init; }
+        public bool IsButton => Type == typeof(void);
+
+        // One that another library keeps, saves and describes.
+        public Setting(string key, Type type, string owner, Func<object?> get, Action<object?> set)
+        {
+            (Key, Type, SavedAs, Label, _owner, _get, _set) = (key, type, key, Spaced(key), owner, get, set);
+        }
 
         // Throws what the mod's getter does: such a setting is left out (Read). Attributes that make no sense are left
         // out and said (problem).
         public Setting(PropertyInfo member, Action<string> problem)
         {
-            _member = member;
-            var initial = Copy(member.GetValue(null));
+            (Key, Type, _page, _owner) = (member.Name, member.PropertyType, member.DeclaringType, member.DeclaringType?.Assembly.GetName().Name ?? "");
+            (_get, _set) = (() => member.GetValue(null), value => member.SetValue(null, value));
+            var initial = Copy(_get());
             var extras = new Extras(member, Extras.Setting);
             SavedAs = member.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name is { Length: > 0 } saved ? saved : member.Name;
             Stored = member.GetCustomAttribute<JsonIgnoreAttribute>() is not { Condition: JsonIgnoreCondition.Always };
@@ -109,7 +131,7 @@ static partial class ModPages
                 problem($"{Key}: its own default ({initial}) isn't a value it takes");
         }
 
-        MethodInfo? Method(string? name, Type returns, Type[] takes) => name != null && _member.DeclaringType is { } page && Hook(page, name, takes) is { } method
+        MethodInfo? Method(string? name, Type returns, Type[] takes) => name != null && _page is { } page && Hook(page, name, takes) is { } method
             && returns.IsAssignableFrom(method.ReturnType) ? method : null;
 
         // A value as the property's type: [AllowedValues(1, 2)] and [DefaultValue(1)] on a double give ints. Null if it
@@ -167,11 +189,13 @@ static partial class ModPages
         }
 
         // A choice's words: an enum member's [Description], or its name.
-        public string ChoiceLabel(object choice) => (Type.IsEnum && Type.GetField(choice.ToString() ?? "") is { } field
+        public string ChoiceLabel(object choice) => ChoiceWords != null ? Try("a choice's words", () => ChoiceWords(choice), null) ?? choice.ToString() ?? "" : (Type.IsEnum && Type.GetField(choice.ToString() ?? "") is { } field
             ? field.GetCustomAttribute<DescriptionAttribute>()?.Description : null) ?? choice.ToString() ?? "";
 
         // The mod's getter may throw later on: then the default.
-        public object? Value => Try("its getter", () => _member.GetValue(null), Default);
+        public object? Value => Try("its getter", _get, Default);
+
+        public bool Shown => ShownWhen == null || Try<object>("its condition", () => ShownWhen(), true) is true;
 
         // What a checklist has ticked; a copy, so ours isn't the mod's own set.
         public HashSet<string> Ticked => Copy(Value) as HashSet<string> ?? [];
@@ -181,12 +205,12 @@ static partial class ModPages
         {
             try
             {
-                _member.SetValue(null, Copy(value));
+                _set(Copy(value));
                 return null;
             }
             catch (Exception e)
             {
-                Log.Error($"[{ModEntry.ModId}] {_member.DeclaringType?.Assembly.GetName().Name}'s setting {Key} refused {value}: {Cause(e)}");
+                Log.Error($"[{ModEntry.ModId}] {_owner}'s setting {Key} refused {value}: {Cause(e)}");
                 return Cause(e).Message;
             }
         }
@@ -210,7 +234,7 @@ static partial class ModPages
             catch (Exception e)
             {
                 if (_failed.Add(what))
-                    Log.Error($"[{ModEntry.ModId}] {_member.DeclaringType?.Assembly.GetName().Name}'s setting {Key}: {what} failed (logged once): {Cause(e)}");
+                    Log.Error($"[{ModEntry.ModId}] {_owner}'s setting {Key}: {what} failed (logged once): {Cause(e)}");
                 return otherwise;
             }
         }
@@ -218,12 +242,13 @@ static partial class ModPages
         // A value as this setting takes it: in its range, one of its choices; null if it can't be.
         public object? Fit(object? value)
         {
-            if (value == null || value.GetType() != Type || Choices is { } choices && !choices.Contains(value))
+            if (value == null || value.GetType() != Type || Choices is { } choices && !choices.Contains(value)
+                || Accepts != null && Try<object>("its check", () => Accepts(value), true) is false)
                 return null;
             if (IsChecklist)
                 return new HashSet<string>(((HashSet<string>)value).Where(v => v != null), StringComparer.Ordinal); // one no option has is kept: from another mod, or another version
             if (Type == typeof(Key))
-                return Enum.IsDefined((Key)value) && (Key)value != Godot.Key.None ? value : null;
+                return AnyKeys || Enum.IsDefined((Key)value) && (Key)value != Godot.Key.None ? value : null;
             if (!Number(Type))
                 return value;
             var number = Convert.ToDouble(value, Invariant);

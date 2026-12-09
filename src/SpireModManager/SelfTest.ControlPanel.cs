@@ -192,7 +192,7 @@ static partial class SelfTest
             await Press("YesButton");
             Check("Mod settings: Reset puts the mod's own values back, in the file too", (MadePage.SkipIntro, MadePage.GameSpeed, MadePage.ExtraCards, MadePage.name, MadePage.Seed)
                 == (true, Pace.Normal, 3, "Ironclad", 42) && !File.ReadAllText(page.File).Contains("Defect"), File.ReadAllText(page.File));
-            Check("Mod settings: the info panel's Settings button opens them for a mod that has some", SettingsLink.For(page.Mod) is { Library: SettingsLink.Library.ModMenu });
+            Check("Mod settings: the info panel's Settings button opens them for a mod that has some", page.Mod is { } itsMod && SettingsLink.For(itsMod) is { Library: SettingsLink.Library.ModMenu });
 
             // The pause menu, as a run alone builds it (made here on the main menu, with a run's network service).
             var run = MegaCrit.Sts2.Core.Runs.RunManager.Instance;
