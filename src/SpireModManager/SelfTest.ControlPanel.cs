@@ -189,6 +189,7 @@ static partial class SelfTest
             ControlPanel.ShowSettings(screen, page);
             await Wait(menu, 0.2);
             await Press("ResetButton");
+            await Press("YesButton");
             Check("Mod settings: Reset puts the mod's own values back, in the file too", (MadePage.SkipIntro, MadePage.GameSpeed, MadePage.ExtraCards, MadePage.name, MadePage.Seed)
                 == (true, Pace.Normal, 3, "Ironclad", 42) && !File.ReadAllText(page.File).Contains("Defect"), File.ReadAllText(page.File));
             Check("Mod settings: the info panel's Settings button opens them for a mod that has some", SettingsLink.For(page.Mod) is { Library: SettingsLink.Library.ModMenu });

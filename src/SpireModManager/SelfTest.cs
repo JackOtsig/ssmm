@@ -284,6 +284,7 @@ static partial class SelfTest
             await Step(() => TestSettingsButton(menu, screen, content, outDir));
             await Step(() => TestControlPanel(menu, screen, outDir));
             await Step(() => TestPageCheck(menu, screen, outDir));
+            await Step(() => TestLevelTwo(menu, screen, outDir));
             await Step(() => TestGameChanges(menu, screen, content, outDir));
             await Step(() => TestModifiedContent(menu, screen, content, outDir));
             await Step(() => TestBulkEdit(menu, screen, content, outDir));

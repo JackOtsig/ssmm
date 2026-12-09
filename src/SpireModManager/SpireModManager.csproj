@@ -47,6 +47,10 @@
   <ItemGroup Condition="'$(SpireModManagerWorkshop)' == 'true'">
     <Compile Remove="SelfTest*.cs" />
   </ItemGroup>
+  <!-- The file mod authors copy in, for the self-test's pages: what they get is what's tested. -->
+  <ItemGroup Condition="'$(SpireModManagerWorkshop)' != 'true'">
+    <Compile Include="..\..\docs\ModMenu.cs" Link="ModMenu.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Build time only: checks the public surface against the PublicAPI files; nothing of it ships. -->

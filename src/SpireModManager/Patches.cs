@@ -672,7 +672,7 @@ static class ShortcutsPatch
 
     // Our open menu or dialog, or the main menu button's move mode: true if there was one (it's closed now).
     static bool CloseOurs() => MenuPanel.Close() || RelaunchCheck.Cancel() || ProfileShare.Close() || MissingMods.Close() || ModifiedContent.Close()
-        || ControlPanel.Close()
+        || ControlPanel.Back()
         || MenuButton.CancelMove();
 
     // One of our dialogs is open: the page's Ctrl keys wait (they'd change the list under it).

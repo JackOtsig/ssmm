@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -17,166 +16,22 @@ namespace SpireModManager;
 //
 // Settings are saved in the mod's own folder, as <mod id>.settings.json, with a copy in our data folder: Steam deletes
 // the mod's folder when it's unsubscribed or downloaded afresh.
-static class ModPages
+static partial class ModPages
 {
     public const string ClassName = "ModMenuPage", ChangedHook = "SettingsChanged", TranslateHook = "Translate";
 
+    // The level of the contract (docs/MOD-PAGES.md) this SSMM speaks, given to a page that has a place for it. Pages of
+    // every level up to it work as they did then: what's added has to be something an older SSMM passes over.
+    public const int Level = 2;
+    public const string LevelSlot = "MenuApi";
+
     // What came of a change: made and saved; a value the setting doesn't take; made, but it only lasts until the game
-    // closes; the mod's own setter threw (Message says why).
-    public enum Outcome { Changed, Refused, NotSaved, Failed }
+    // closes; the mod's own setter threw; the mod says not now, or not like this (Message says why).
+    public enum Outcome { Changed, Refused, NotSaved, Failed, Blocked }
 
     public readonly record struct Result(Outcome Outcome, string? Message = null)
     {
         public static implicit operator bool(Result result) => result.Outcome == Outcome.Changed;
-    }
-
-    public sealed class Setting
-    {
-        readonly PropertyInfo _member;
-        bool _getterFailed;
-
-        public string Key => _member.Name;
-        public Type Type => _member.PropertyType;
-        public object? Default { get; }
-        public string Label { get; }
-        public string? About { get; }
-        public string? Heading { get; }
-        public (double Min, double Max)? Range { get; }
-        // The values to pick from: an enum's, or [AllowedValues]; null for any.
-        public IReadOnlyList<object>? Choices { get; }
-
-        // Throws what the mod's getter does: such a setting is left out (Read). Attributes that make no sense are left
-        // out and said (problem).
-        public Setting(PropertyInfo member, Action<string> problem)
-        {
-            _member = member;
-            Default = member.GetValue(null);
-            Label = member.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName is { Length: > 0 } name ? name : Spaced(member.Name);
-            About = member.GetCustomAttribute<DescriptionAttribute>()?.Description;
-            Heading = member.GetCustomAttribute<CategoryAttribute>()?.Category;
-            Range = member.GetCustomAttribute<RangeAttribute>() is { } range ? Ends(range, problem) : null;
-            Choices = Type.IsEnum ? [.. Enum.GetValues(Type).Cast<object>()]
-                : member.GetCustomAttribute<AllowedValuesAttribute>() is { } allowed ? Allowed(allowed, problem) : null;
-            if (Default != null && !Equals(Fit(Default), Default))
-                problem($"{Key}: its own default ({Default}) isn't a value it takes");
-        }
-
-        (double, double)? Ends(RangeAttribute range, Action<string> problem)
-        {
-            if (!Number(Type))
-            {
-                problem($"{Key}: [Range] is only for int, float and double, so it's left out");
-                return null;
-            }
-            try
-            {
-                var (min, max) = (Convert.ToDouble(range.Minimum, Invariant), Convert.ToDouble(range.Maximum, Invariant));
-                if (min < max && double.IsFinite(min) && double.IsFinite(max))
-                    return (min, max);
-                problem($"{Key}: [Range]'s minimum has to be below its maximum, so it's left out");
-            }
-            catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException)
-            {
-                problem($"{Key}: [Range]'s ends can't be read as numbers, so it's left out");
-            }
-            return null;
-        }
-
-        // Each as the property's type: [AllowedValues(1, 2)] on a double gives ints.
-        List<object>? Allowed(AllowedValuesAttribute allowed, Action<string> problem)
-        {
-            var values = new List<object>();
-            foreach (var value in allowed.Values)
-                try
-                {
-                    if (value != null && Convert.ChangeType(value, Type, Invariant) is { } converted
-                        && (Type != typeof(int) || Convert.ToDouble(value, Invariant) == Convert.ToDouble(converted, Invariant)))
-                        values.Add(converted);
-                    else
-                        problem($"{Key}: [AllowedValues] has {value ?? "null"}, which isn't a value of {Type.Name}");
-                }
-                catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException)
-                {
-                    problem($"{Key}: [AllowedValues] has {value}, which isn't a value of {Type.Name}");
-                }
-            if (values.Count > 0)
-                return values;
-            problem($"{Key}: [AllowedValues] has no value it can use, so it's left out");
-            return null;
-        }
-
-        // The mod's getter may throw later on: then the default, said once.
-        public object? Value
-        {
-            get
-            {
-                try
-                {
-                    return _member.GetValue(null);
-                }
-                catch (Exception e)
-                {
-                    if (!_getterFailed)
-                        Log.Error($"[{ModEntry.ModId}] {_member.DeclaringType?.Assembly.GetName().Name}'s setting {Key} can't be read (logged once): {Cause(e)}");
-                    _getterFailed = true;
-                    return Default;
-                }
-            }
-        }
-
-        // Null when it was set, else what the mod's setter threw.
-        public string? Give(object? value)
-        {
-            try
-            {
-                _member.SetValue(null, value);
-                return null;
-            }
-            catch (Exception e)
-            {
-                Log.Error($"[{ModEntry.ModId}] {_member.DeclaringType?.Assembly.GetName().Name}'s setting {Key} refused {value}: {Cause(e)}");
-                return Cause(e).Message;
-            }
-        }
-
-        // A value as this setting takes it: in its range, one of its choices; null if it can't be.
-        public object? Fit(object? value)
-        {
-            if (value == null || value.GetType() != Type || Choices is { } choices && !choices.Contains(value))
-                return null;
-            if (!Number(Type))
-                return value;
-            var number = Convert.ToDouble(value, Invariant);
-            return !double.IsFinite(number) ? null : Range is { } range ? Convert.ChangeType(Math.Clamp(number, range.Min, range.Max), Type, Invariant) : value;
-        }
-    }
-
-    public sealed class ModAction(MethodInfo method)
-    {
-        public string Key => method.Name;
-        public string Label { get; } = method.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? method.Name;
-        public string? About { get; } = method.GetCustomAttribute<DescriptionAttribute>()?.Description;
-
-        // Runs it: whether it worked, and what it says came of it (or null). Never throws.
-        public async Task<(bool Worked, string? Said)> Run()
-        {
-            try
-            {
-                var result = method.Invoke(null, null);
-                if ((result switch { Task t => t, ValueTask t => t.AsTask(), ValueTask<string> t => t.AsTask(), _ => null }) is { } task)
-                {
-                    await task;
-                    result = (task as Task<string>)?.Result;
-                }
-                return (true, result as string);
-            }
-            catch (Exception e)
-            {
-                var cause = Cause(e);
-                Log.Error($"[{ModEntry.ModId}] {method.DeclaringType?.Assembly.GetName().Name}'s action {method.Name} failed: {cause}");
-                return (false, cause.Message);
-            }
-        }
     }
 
     public sealed class Page(Mod mod, Type type, List<Setting> settings, List<ModAction> actions, string backup)
@@ -260,18 +115,23 @@ static class ModPages
     {
         var problems = PageCheck.Of(type, all ?? [type]).ToList();
         var settings = new List<Setting>();
+        TellLevel(type);
         // In the order they're written in the class.
-        foreach (var property in type.GetProperties(Members).Where(p => WhyNotSetting(p) == null).OrderBy(p => p.MetadataToken))
+        foreach (var property in type.GetProperties(Members).Where(p => p.Name != LevelSlot && WhyNotSetting(p) == null).OrderBy(p => p.MetadataToken))
             try
             {
-                settings.Add(new Setting(property, problems.Add));
+                var setting = new Setting(property, problems.Add);
+                if (setting.Stored && settings.FirstOrDefault(s => s.Stored && s.SavedAs == setting.SavedAs) is { } other)
+                    problems.Add($"{setting.Key}: saved as {setting.SavedAs}, as {other.Key} is, so it's left out");
+                else
+                    settings.Add(setting);
             }
             catch (Exception e)
             {
                 problems.Add($"{property.Name}: it can't be read, so it's left out ({Cause(e).Message})");
             }
         var actions = type.GetMethods(Members).Where(m => m.IsDefined(typeof(DisplayNameAttribute)) && WhyNotAction(m) == null)
-            .OrderBy(m => m.MetadataToken).Select(m => new ModAction(m)).ToList();
+            .OrderBy(m => m.MetadataToken).Select(m => new ModAction(m, problems.Add)).ToList();
         foreach (var problem in problems)
             Log.Warn($"[{ModEntry.ModId}] {mod.manifest?.id} {ClassName}: {problem}");
         if (settings.Count + actions.Count + problems.Count == 0)
@@ -280,9 +140,25 @@ static class ModPages
         if (settings.Count > 0)
         {
             Restore(page);
+            foreach (var setting in settings)
+                setting.AtLaunch = Copy(setting.Value);
             page.Tell();
         }
         return page;
+    }
+
+    // Before anything else of the page's is used: its getters and setters may ask.
+    static void TellLevel(Type type)
+    {
+        try
+        {
+            if (type.GetProperty(LevelSlot, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly) is { } slot && slot.PropertyType == typeof(int))
+                slot.SetMethod?.Invoke(null, [Level]);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"[{ModEntry.ModId}] {type.Assembly.GetName().Name}'s {ClassName}.{LevelSlot} failed: {Cause(e)}");
+        }
     }
 
     const BindingFlags Members = BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -293,7 +169,8 @@ static class ModPages
         : property is not { GetMethod.IsPublic: true, SetMethod.IsPublic: true } ? "it needs a public get and a public set"
         : property.GetIndexParameters().Length > 0 ? "it takes an index"
         : property.PropertyType == typeof(bool) || property.PropertyType == typeof(string) || property.PropertyType.IsEnum || Number(property.PropertyType) ? null
-        : $"its type, {property.PropertyType.Name}, isn't one SSMM can show";
+        : property.PropertyType != typeof(HashSet<string>) ? $"its type, {property.PropertyType.Name}, isn't one SSMM can show"
+        : new Extras(property, Extras.Setting).Get<string>("Choices") == null ? "a HashSet<string> needs [Setting(Choices = nameof(...))]" : null;
 
     // Why a method with a [DisplayName] isn't an action, or null if it is one.
     public static string? WhyNotAction(MethodInfo method) =>
@@ -306,30 +183,35 @@ static class ModPages
     {
         if (setting.Fit(value) is not { } fits)
             return new(Outcome.Refused);
-        if (Equals(setting.Value, fits))
+        if (Same(setting.Value, fits))
             return new(Outcome.Changed);
+        // Asked again: it was drawn a while ago.
+        if ((setting.Blocked() ?? (fits is HashSet<string> next ? setting.Refuses(next) : null)) is { } not)
+            return new(Outcome.Blocked, not);
         if (setting.Give(fits) is { } why)
             return new(Outcome.Failed, why);
-        page.Saved[setting.Key] = JsonSerializer.SerializeToNode(fits, setting.Type, Json);
+        if (setting.Stored)
+            page.Saved[setting.SavedAs] = setting.ToJson(fits);
         return Done(page);
     }
 
-    // Every setting as the mod has it. One whose setter throws keeps its value, and the rest are still reset.
+    // Every setting as the mod has it, but those that can't be changed now. One whose setter throws keeps its value, and
+    // the rest are still reset.
     public static Result Reset(Page page)
     {
         string? failed = null;
-        foreach (var setting in page.Settings)
+        foreach (var setting in page.Settings.Where(s => s.Resets && s.Blocked() == null))
             if (setting.Give(setting.Default) is { } why)
                 failed ??= why;
-            else
-                page.Saved.Remove(setting.Key);
+            else if (setting.Stored)
+                page.Saved.Remove(setting.SavedAs);
         var done = Done(page);
         return failed == null ? done : new(Outcome.Failed, failed);
     }
 
     static Result Done(Page page)
     {
-        var saved = Save(page);
+        var saved = !page.Settings.Any(s => s.Stored) || Save(page);
         page.Tell();
         return new(saved ? Outcome.Changed : Outcome.NotSaved);
     }
@@ -355,8 +237,8 @@ static class ModPages
                 KeepBroken(file);
                 continue;
             }
-            foreach (var setting in page.Settings)
-                if (page.Saved[setting.Key] is { } saved)
+            foreach (var setting in page.Settings.Where(s => s.Stored))
+                if (page.Saved[setting.SavedAs] is { } saved)
                     Apply(page, setting, saved);
             if (file == page.Backup)
                 Save(page);
@@ -376,7 +258,7 @@ static class ModPages
             // another type than the setting's: said below
         }
         if (value == null)
-            Log.Warn($"[{ModEntry.ModId}] {page.Id}'s saved {setting.Key} ({saved.ToJsonString()}) doesn't fit the setting, so it starts at {setting.Default}");
+            Log.Warn($"[{ModEntry.ModId}] {page.Id}'s saved {setting.SavedAs} ({saved.ToJsonString()}) doesn't fit the setting, so it starts at {setting.Default}");
         else
             setting.Give(value); // a setter that throws is logged there
     }

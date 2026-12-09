@@ -8,18 +8,30 @@ using MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu;
 namespace SpireModManager;
 
 // The mods' own pages (ModPages), in our dialog: the Control Panel, with every mod's actions and the way to its
-// settings, and one mod's settings. Opened from our Modding page and, in a run, from the pause menu.
-static class ControlPanel
+// settings; one mod's settings (ControlPanel.Settings.cs); a checklist's options (ControlPanel.Checklist.cs); and a
+// question before something is replaced. Opened from our Modding page and, in a run, from the pause menu.
+static partial class ControlPanel
 {
     public const string Name = "SpireModManagerControlPanel", ButtonName = "SpireModManagerControlPanelButton";
     const float Width = 760, Inner = Width - 2 * Modal.Side, MostHeight = 620;
-    const string SettingsMeta = "spire_mod_manager_settings_of"; // on the dialog while it shows one mod's settings
-    static readonly Color Dim = new(Modal.Cream, 0.6f), Failed = new(1, 0.5f, 0.44f), Done = new(0.6f, 0.86f, 0.55f);
+    static readonly Color Dim = new(Modal.Cream, 0.6f), Failed = new(1, 0.5f, 0.44f), Done = new(0.6f, 0.86f, 0.55f), Waits = new(0.937f, 0.72f, 0.45f);
 
-    // The action running now: one at a time, across openings of the panel.
-    static ModPages.ModAction? _running;
+    sealed class Running(ModPages.ModAction action)
+    {
+        public ModPages.ModAction Action => action;
+        public bool Long { get; set; } // long enough to offer not waiting for it
+    }
+
+    // The action each mod has running, by its id: one at a time for a mod, across openings of the panel.
+    static readonly Dictionary<string, Running> Runs = [];
     // What each action last said, kept while the game runs, so one that finishes with the panel closed is still told.
     static readonly Dictionary<ModPages.ModAction, (bool Worked, string Said)> Results = [];
+
+    // How long until "Stop waiting" is offered, in seconds.
+    static double _longAfter = 10;
+#if DEVTOOLS
+    public static double TestLongAfter { set => _longAfter = value; }
+#endif
 
     public static bool IsOpen => Modal.IsOpen(Name);
 
@@ -27,14 +39,21 @@ static class ControlPanel
     public static bool AnyOthers => ModPages.All.Any(p => p.Id != ModEntry.ModId && p.Settings.Count + p.Actions.Count > 0);
     public static bool Close() => Modal.Close(Name);
 
-    // Where its list was scrolled to, where it's made again in place (an action started or done).
+    // Escape, F3 and a controller's cancel: back to what this was opened from, or closed. True when there was one.
+    public static bool Back()
+    {
+        if (!IsOpen)
+            return false;
+        _back();
+        return true;
+    }
+
+    static Action _back = () => Close();
+
     public static void Show(Node owner)
     {
-        var scrolled = Dialog() is { } shown && !shown.HasMeta(SettingsMeta) && shown.FindChild("Scroll", owned: false) is ScrollContainer was ? Scrolled(was) : 0;
-        if (Frame(owner, "SPIRE_MOD_MANAGER.CONTROL_PANEL") is not var (rows, buttons))
+        if (Frame(owner, PanelView, Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL"), () => Close()) is not { } frame)
             return;
-        if (scrolled > 0 && Dialog()?.FindChild("Scroll", owned: false) is ScrollContainer scroll)
-            ScrollTo(scroll, scrolled);
         // Ours first, then by name.
         foreach (var page in ModPages.All.Where(p => p.Settings.Count + p.Actions.Count > 0).OrderBy(p => p.Id != ModEntry.ModId).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
         {
@@ -42,13 +61,171 @@ static class ControlPanel
             head.AddChild(Words(page.Name, 22, Modal.Gold, bold: true));
             if (page.Settings.Count > 0)
                 head.AddChild(Button("SPIRE_MOD_MANAGER.SETTINGS", () => ShowSettings(owner, page, fromPanel: true), "SettingsButton"));
-            rows.AddChild(head);
+            frame.Rows.AddChild(head);
             foreach (var action in page.Actions)
-                rows.AddChild(ActionRow(owner, page, action));
+                frame.Rows.AddChild(ActionRow(owner, page, action));
         }
         if (!AnyOthers)
-            rows.AddChild(Words(Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL_NONE"), 18, Dim));
-        buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton"));
+            frame.Rows.AddChild(Words(Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL_NONE"), 18, Dim));
+        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton"));
+        frame.Ready();
+    }
+
+    static Control ActionRow(Node owner, ModPages.Page page, ModPages.ModAction action)
+    {
+        var box = new VBoxContainer { Name = $"{page.Id}_{action.Key}" };
+        var row = Row("Row");
+        var label = Labelled(page, action.Label, action.About);
+        row.AddChild(label);
+        var running = Runs.GetValueOrDefault(page.Id);
+        var mine = running?.Action == action;
+        var blocked = mine ? null : action.Blocked();
+        if (blocked != null)
+            label.AddChild(Named(Words(blocked, 16, Waits), "Why"));
+        if (mine && running is { Long: true })
+            row.AddChild(Button("SPIRE_MOD_MANAGER.STOP_WAITING", () =>
+            {
+                if (Runs.GetValueOrDefault(page.Id) == running)
+                    Runs.Remove(page.Id); // it goes on, and says what came of it when it's done
+                Show(owner);
+            }, "StopButton"));
+        var run = Button(mine ? "SPIRE_MOD_MANAGER.RUNNING" : "SPIRE_MOD_MANAGER.RUN", () => Press(owner, page, action), "RunButton");
+        run.Disabled = running != null || blocked != null;
+        if (action.Confirm != null && !run.Disabled)
+            run.AddThemeColorOverride("font_color", Waits);
+        row.AddChild(run);
+        box.AddChild(row);
+        if (Results.TryGetValue(action, out var result) && result.Said.Length > 0)
+        {
+            var shown = Cut(result.Said);
+            box.AddChild(Named(Words(shown, 17, result.Worked ? Done : Failed), "Result"));
+            if (shown != result.Said)
+            {
+                var copy = Button("SPIRE_MOD_MANAGER.COPY", () => DisplayServer.ClipboardSet(result.Said), "CopyButton");
+                copy.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+                box.AddChild(copy);
+            }
+        }
+        return box;
+    }
+
+    // A long result's start: the whole would push everything else off the panel.
+    const int MostSaid = 400, MostLines = 6;
+
+    static string Cut(string said)
+    {
+        var lines = said.Split('\n');
+        var start = lines.Length > MostLines ? string.Join('\n', lines.Take(MostLines)) : said;
+        return start.Length > MostSaid ? Menus.CutShort(Menus.Prefix(start, MostSaid)) : start.Length < said.Length ? Menus.CutShort(start) : said;
+    }
+
+    static void Press(Node owner, ModPages.Page page, ModPages.ModAction action)
+    {
+        if (action.Confirm is { } question)
+            Ask(owner, page.Say(action.Label), page.Say(question), "SPIRE_MOD_MANAGER.RUN", () => Run(owner, page, action), () => Show(owner));
+        else
+            Run(owner, page, action);
+    }
+
+    static async void Run(Node owner, ModPages.Page page, ModPages.ModAction action)
+    {
+        // Asked again: the panel was drawn, and the question answered, a while ago.
+        if (Runs.ContainsKey(page.Id) || action.Blocked() != null)
+        {
+            Show(owner);
+            return;
+        }
+        var run = Runs[page.Id] = new Running(action);
+        Results.Remove(action);
+        Show(owner);
+        owner.GetTree().CreateTimer(_longAfter).Timeout += () =>
+        {
+            if (Runs.GetValueOrDefault(page.Id) != run)
+                return;
+            run.Long = true;
+            Again(owner);
+        };
+        var (worked, said) = await action.Run();
+        if (Runs.GetValueOrDefault(page.Id) == run)
+            Runs.Remove(page.Id);
+        Results[action] = (worked, worked ? said ?? Menus.Text("SPIRE_MOD_MANAGER.RUN_DONE") : Menus.Format("SPIRE_MOD_MANAGER.RUN_FAILED", ("error", said ?? "")));
+        Again(owner);
+    }
+
+    // The panel made again, only where it's what's up: not over a mod's settings opened meanwhile, nor after it was closed.
+    static void Again(Node owner)
+    {
+        if (GodotObject.IsInstanceValid(owner) && owner.IsInsideTree() && Dialog() is { } open && ViewOf(open) == PanelView)
+            Show(owner);
+    }
+
+    // A question, with the way out chosen first.
+    static void Ask(Node owner, string title, string body, string yesKey, Action yes, Action no)
+    {
+        if (Frame(owner, "ask", title, no) is not { } frame)
+            return;
+        frame.Rows.AddChild(Named(Words(body, 19, Modal.Cream), "Question"));
+        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CANCEL", no, "NoButton"));
+        var go = Button(yesKey, yes, "YesButton");
+        go.AddThemeColorOverride("font_color", Waits);
+        frame.Buttons.AddChild(go);
+        frame.Ready();
+    }
+
+    // Which of them the dialog shows, on its layer; and where each was scrolled to and what had the focus, while one is
+    // open: for when it's made again in place, or come back to.
+    const string ViewMeta = "spire_mod_manager_view", PanelView = "panel";
+    static readonly Dictionary<string, (int Scroll, NodePath? Focus)> Places = [];
+
+    static CanvasLayer? Dialog() => (Engine.GetMainLoop() as SceneTree)?.Root.GetNodeOrNull<CanvasLayer>(Name);
+    static string ViewOf(CanvasLayer dialog) => dialog.GetMeta(ViewMeta, "").AsString();
+    static ScrollContainer? ListOf(CanvasLayer dialog) => dialog.FindChild("Scroll", owned: false) as ScrollContainer;
+
+    // Ready: once it's filled.
+    sealed record Framed(VBoxContainer Column, VBoxContainer Rows, HBoxContainer Buttons, Action Ready);
+
+    // The dialog with its title, the rows to fill (they scroll past MostHeight) and its buttons' row.
+    static Framed? Frame(Node owner, string view, string title, Action back)
+    {
+        if (Dialog() is { } was)
+            Places[ViewOf(was)] = (ListOf(was) is { } list ? Scrolled(list) : 0, PanelFocus.Focused(was));
+        else
+            Places.Clear();
+        PanelFocus.Opening(owner.GetViewport(), first: !IsOpen);
+        if (Modal.Open(owner, Name, Width, 14) is not { } column || Dialog() is not { } dialog)
+            return null;
+        _back = back;
+        dialog.SetMeta(ViewMeta, view);
+        column.AddChild(Named(Words(title, 26, Modal.Cream, bold: true), "Title"));
+        var scroll = new ScrollContainer
+        {
+            Name = "Scroll", CustomMinimumSize = new Vector2(Inner, 0), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true,
+        };
+        var rows = new VBoxContainer { Name = "Rows", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        rows.AddThemeConstantOverride("separation", 14);
+        var margin = new MarginContainer { Name = "Margin", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        foreach (var side in new[] { "margin_left", "margin_top", "margin_bottom" })
+            margin.AddThemeConstantOverride(side, 4); // room for the focus ring
+        margin.AddChild(rows);
+        void Fit()
+        {
+            var height = rows.GetCombinedMinimumSize().Y + 8;
+            margin.AddThemeConstantOverride("margin_right", height > MostHeight ? 18 : 4); // clear of the scroll bar
+            scroll.CustomMinimumSize = new Vector2(Inner, Math.Min(MostHeight, height));
+        }
+        rows.MinimumSizeChanged += Fit;
+        scroll.AddChild(margin);
+        column.AddChild(scroll);
+        var buttons = new HBoxContainer { Name = "Buttons", Alignment = BoxContainer.AlignmentMode.End };
+        buttons.AddThemeConstantOverride("separation", 8);
+        column.AddChild(buttons);
+        return new(column, rows, buttons, () =>
+        {
+            var place = Places.GetValueOrDefault(view);
+            if (place.Scroll > 0)
+                ScrollTo(scroll, place.Scroll);
+            PanelFocus.Opened(dialog, () => Back(), place.Focus);
+        });
     }
 
     const string ScrollMeta = "spire_mod_manager_scroll"; // on a list not laid out yet: where it will be scrolled to
@@ -68,193 +245,6 @@ static class ControlPanel
         list.RemoveMeta(ScrollMeta);
     }
 
-    static Control ActionRow(Node owner, ModPages.Page page, ModPages.ModAction action)
-    {
-        var box = new VBoxContainer { Name = $"{page.Id}_{action.Key}" };
-        var row = Row("Row");
-        row.AddChild(Labelled(page, action.Label, action.About));
-        var run = Button(_running == action ? "SPIRE_MOD_MANAGER.RUNNING" : "SPIRE_MOD_MANAGER.RUN", () => Run(owner, action), "RunButton");
-        run.Disabled = _running != null;
-        row.AddChild(run);
-        box.AddChild(row);
-        if (Results.TryGetValue(action, out var result))
-        {
-            var said = Words(result.Said, 17, result.Worked ? Done : Failed);
-            said.Name = "Result";
-            box.AddChild(said);
-        }
-        return box;
-    }
-
-    static async void Run(Node owner, ModPages.ModAction action)
-    {
-        if (_running != null)
-            return;
-        _running = action;
-        Results.Remove(action);
-        Show(owner);
-        var (worked, said) = await action.Run();
-        _running = null;
-        Results[action] = (worked, worked ? said ?? Menus.Text("SPIRE_MOD_MANAGER.RUN_DONE") : Menus.Format("SPIRE_MOD_MANAGER.RUN_FAILED", ("error", said ?? "")));
-        // Only where the panel is still up: not over a mod's settings opened meanwhile, nor after it was closed.
-        if (GodotObject.IsInstanceValid(owner) && owner.IsInsideTree() && Dialog() is { } open && !open.HasMeta(SettingsMeta))
-            Show(owner);
-    }
-
-    static Node? Dialog() => (Engine.GetMainLoop() as SceneTree)?.Root.GetNodeOrNull(Name);
-
-    // before: what came of the change that had this made again (Reset).
-    public static void ShowSettings(Node owner, ModPages.Page page, bool fromPanel = false, ModPages.Result? before = null)
-    {
-        if (Frame(owner, "SPIRE_MOD_MANAGER.MOD_SETTINGS", ("mod", page.Name)) is not var (rows, buttons))
-            return;
-        Dialog()?.SetMeta(SettingsMeta, page.Id);
-        var problem = Words("", 17, Failed);
-        problem.Name = "NotSaved";
-        // A refused value needs no words: what the row shows goes back.
-        void Say(ModPages.Result result)
-        {
-            problem.Text = result.Outcome switch
-            {
-                ModPages.Outcome.NotSaved => Menus.Text("SPIRE_MOD_MANAGER.SETTINGS_NOT_SAVED"),
-                ModPages.Outcome.Failed => Menus.Format("SPIRE_MOD_MANAGER.RUN_FAILED", ("error", result.Message ?? "")),
-                _ => "",
-            };
-            problem.Visible = problem.Text.Length > 0;
-        }
-        Say(before ?? default);
-
-        string? heading = null;
-        foreach (var setting in page.Settings)
-        {
-            if (setting.Heading != heading && setting.Heading is { } next)
-                rows.AddChild(Words(page.Say(next), 20, Modal.Gold, bold: true));
-            heading = setting.Heading;
-            rows.AddChild(SettingRow(page, setting, value => Say(ModPages.Set(page, setting, value))));
-        }
-        rows.AddChild(problem);
-        buttons.AddChild(Button("SPIRE_MOD_MANAGER.SETTINGS_RESET", () =>
-        {
-            Close(); // first: closing sets what was typed, which would undo the reset
-            ShowSettings(owner, page, fromPanel, ModPages.Reset(page));
-        }, "ResetButton"));
-        if (fromPanel)
-            buttons.AddChild(Button("SPIRE_MOD_MANAGER.BACK", () => Show(owner), "BackButton"));
-        buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton"));
-    }
-
-    static Control SettingRow(ModPages.Page page, ModPages.Setting setting, Action<object> set)
-    {
-        var row = Row(setting.Key);
-        row.AddChild(Labelled(page, setting.Label, setting.About));
-        row.AddChild(
-            setting.Type == typeof(bool) ? Choices([(Menus.Text("SPIRE_MOD_MANAGER.SETTING_ON"), true), (Menus.Text("SPIRE_MOD_MANAGER.SETTING_OFF"), false)], setting, set)
-            : setting.Choices is { } choices ? Choices([.. choices.Select(c => (page.Say(c.ToString() ?? ""), c))], setting, set)
-            : setting.Range is { } range ? Slider(setting, range, set)
-            : TextBox(setting, set));
-        return row;
-    }
-
-    // Side by side, the chosen one lit; a long list wraps.
-    static Container Choices(List<(string Label, object Value)> choices, ModPages.Setting setting, Action<object> set)
-    {
-        Container box = choices.Count > 3 ? new HFlowContainer { CustomMinimumSize = new Vector2(Inner / 2, 0), Alignment = FlowContainer.AlignmentMode.End } : new HBoxContainer();
-        (box.Name, box.SizeFlagsVertical) = ("Choices", Control.SizeFlags.ShrinkCenter);
-        void Fill()
-        {
-            if (!GodotObject.IsInstanceValid(box))
-                return;
-            foreach (var old in box.GetChildren())
-            {
-                box.RemoveChild(old);
-                old.QueueFree();
-            }
-            foreach (var (label, value) in choices)
-            {
-                var button = Menus.ChoiceButton(label, Equals(setting.Value, value), () =>
-                {
-                    set(value);
-                    Callable.From(Fill).CallDeferred(); // after this press: the pressed button is made again
-                }, $"Choice_{value}");
-                (button.CustomMinimumSize, button.SizeFlagsVertical) = (new Vector2(56, 30), Control.SizeFlags.ShrinkCenter);
-                box.AddChild(button);
-            }
-        }
-        Fill();
-        return box;
-    }
-
-    // Shown as it moves, set when it's let go.
-    static HBoxContainer Slider(ModPages.Setting setting, (double Min, double Max) range, Action<object> set)
-    {
-        var whole = setting.Type == typeof(int);
-        var box = new HBoxContainer { Name = "Slider", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        box.AddThemeConstantOverride("separation", 10);
-        var slider = new HSlider
-        {
-            Name = "Bar", MinValue = range.Min, MaxValue = range.Max, Step = whole ? 1 : (range.Max - range.Min) / 100, Value = Convert.ToDouble(setting.Value),
-            CustomMinimumSize = new Vector2(220, 24), FocusMode = Control.FocusModeEnum.None, Scrollable = false, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-        };
-        string Shown() => slider.Value.ToString(whole ? "0" : "0.##", Menus.Culture);
-        var number = Words(Shown(), 18, Modal.Cream);
-        (number.Name, number.CustomMinimumSize, number.HorizontalAlignment) = ("Number", new Vector2(64, 0), HorizontalAlignment.Right);
-        number.SizeFlagsHorizontal = Control.SizeFlags.Fill;
-        slider.ValueChanged += _ => number.Text = Shown();
-        slider.DragEnded += _ => set(Convert.ChangeType(slider.Value, setting.Type));
-        box.AddChild(slider);
-        box.AddChild(number);
-        return box;
-    }
-
-    // Set on Enter, on leaving the box and on closing the dialog. A number that doesn't read as one goes back.
-    static LineEdit TextBox(ModPages.Setting setting, Action<object> set)
-    {
-        string Shown() => Convert.ToString(setting.Value, Menus.Culture) ?? "";
-        var box = new LineEdit { Name = "Text", Text = Shown(), CustomMinimumSize = new Vector2(Inner / 2 - 40, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        box.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
-        box.AddThemeFontSizeOverride("font_size", 18);
-        void Commit()
-        {
-            if (box.Text == Shown())
-                return;
-            if (setting.Type == typeof(string))
-                set(box.Text);
-            else if (double.TryParse(box.Text, System.Globalization.NumberStyles.Float, Menus.Culture, out var number)
-                && (setting.Type != typeof(int) || Math.Abs(number) <= int.MaxValue))
-                set(Convert.ChangeType(setting.Type == typeof(int) ? Math.Round(number, MidpointRounding.AwayFromZero) : number, setting.Type));
-            box.Text = Shown();
-        }
-        box.TextSubmitted += _ => Commit();
-        box.FocusExited += Commit;
-        box.TreeExiting += Commit;
-        return box;
-    }
-
-    // The dialog with its title, the rows to fill (they scroll past MostHeight) and its buttons' row.
-    static (VBoxContainer Rows, HBoxContainer Buttons)? Frame(Node owner, string title, params (string Name, string Value)[] values)
-    {
-        if (Modal.Open(owner, Name, Width, 14) is not { } column)
-            return null;
-        column.AddChild(Modal.Title(title, values));
-        var scroll = new ScrollContainer { Name = "Scroll", CustomMinimumSize = new Vector2(Inner, 0), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        var rows = new VBoxContainer { Name = "Rows", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        rows.AddThemeConstantOverride("separation", 14);
-        var margin = new MarginContainer { Name = "Margin", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        margin.AddChild(rows);
-        rows.MinimumSizeChanged += () =>
-        {
-            var height = rows.GetCombinedMinimumSize().Y;
-            margin.AddThemeConstantOverride("margin_right", height > MostHeight ? 16 : 0); // clear of the scroll bar
-            scroll.CustomMinimumSize = new Vector2(Inner, Math.Min(MostHeight, height));
-        };
-        scroll.AddChild(margin);
-        column.AddChild(scroll);
-        var buttons = new HBoxContainer { Name = "Buttons", Alignment = BoxContainer.AlignmentMode.End };
-        buttons.AddThemeConstantOverride("separation", 8);
-        column.AddChild(buttons);
-        return (rows, buttons);
-    }
-
     static HBoxContainer Row(string name)
     {
         var row = new HBoxContainer { Name = name };
@@ -272,13 +262,25 @@ static class ControlPanel
         return box;
     }
 
+    static T Named<T>(T node, string name) where T : Node
+    {
+        node.Name = name;
+        return node;
+    }
+
     static Label Words(string text, int size, Color color, bool bold = false)
     {
         var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        label.AddThemeFontOverride("font", ModEntry.Font(bold ? "res://themes/kreon_bold_shared.tres" : "res://themes/kreon_regular_shared.tres"));
-        label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_color", color);
+        Lettering(label, size, color, bold);
         return label;
+    }
+
+    static void Lettering(Control control, int size, Color? color = null, bool bold = false)
+    {
+        control.AddThemeFontOverride("font", ModEntry.Font(bold ? "res://themes/kreon_bold_shared.tres" : "res://themes/kreon_regular_shared.tres"));
+        control.AddThemeFontSizeOverride("font_size", size);
+        if (color is { } given)
+            control.AddThemeColorOverride("font_color", given);
     }
 
     static Button Button(string key, Action pressed, string name)
@@ -289,6 +291,19 @@ static class ControlPanel
         (button.SizeFlagsVertical, button.CustomMinimumSize) = (Control.SizeFlags.ShrinkCenter, new Vector2(84, 32));
         return button;
     }
+
+    // A box to search a long list with, above it.
+    static LineEdit Find(Framed frame, Action<string> find)
+    {
+        var box = new LineEdit { Name = "Find", PlaceholderText = Menus.Text("SPIRE_MOD_MANAGER.SEARCH"), ClearButtonEnabled = true, CustomMinimumSize = new Vector2(0, 34) };
+        Lettering(box, 18);
+        box.TextChanged += text => find(text.Trim());
+        frame.Column.AddChild(box);
+        frame.Column.MoveChild(box, 1); // under the title
+        return box;
+    }
+
+    static bool Has(string find, params string?[] texts) => find.Length == 0 || texts.Any(t => t?.Contains(find, StringComparison.CurrentCultureIgnoreCase) == true);
 }
 
 // "Mods" in the pause menu, under Settings, where another mod has a page.

@@ -1,0 +1,313 @@
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using Godot;
+using MegaCrit.Sts2.Core.Logging;
+using RangeAttribute = System.ComponentModel.DataAnnotations.RangeAttribute;
+
+namespace SpireModManager;
+
+// A page's settings and actions, as read from their properties and methods.
+static partial class ModPages
+{
+    // The attributes of docs/ModMenu.cs, which an author copies into their mod: found by name, as each mod has its own.
+    // Never instantiated, so none of the mod's code runs, and an argument from a later file is never asked for.
+    public sealed class Extras(MemberInfo member, string attribute)
+    {
+        readonly CustomAttributeData? _data = member.GetCustomAttributesData().FirstOrDefault(a => a.AttributeType.FullName == attribute);
+
+        public const string Setting = "ModMenu.SettingAttribute", Action = "ModMenu.ActionAttribute";
+
+        public bool Given => _data != null;
+
+        public T? Get<T>(string name) => _data?.NamedArguments.FirstOrDefault(a => a.MemberName == name).TypedValue.Value is T value ? value : default;
+    }
+
+    // When a change is felt, by the numbers of the copied file's Applies.
+    public enum When { Now = 0, NextRun = 1, Restart = 2 }
+
+    // One thing to tick in a checklist. Group: its heading, " / " between a heading and one under it.
+    public sealed record Option(string Value, string Label, string Group);
+
+    public sealed class Setting
+    {
+        readonly PropertyInfo _member;
+        readonly Func<string?>? _blocked;
+        readonly MethodInfo? _options, _check;
+        readonly HashSet<string> _failed = []; // what failed, each logged once
+
+        public string Key => _member.Name;
+        public Type Type => _member.PropertyType;
+        // Its name in the file: [JsonPropertyName] keeps the old one when a property is renamed.
+        public string SavedAs { get; }
+        // False with [JsonIgnore]: the mod keeps the value itself.
+        public bool Stored { get; }
+        public object? Default { get; }
+        // Reset leaves a value the mod keeps itself alone, unless it says the default.
+        public bool Resets { get; }
+        public string Label { get; }
+        public string? About { get; }
+        public string? Heading { get; }
+        public (double Min, double Max)? Range { get; }
+        public double Step { get; }
+        public When Applies { get; }
+        public bool HostDecides { get; }
+        // The values to pick from: an enum's, or [AllowedValues]; null for any.
+        public IReadOnlyList<object>? Choices { get; }
+        public bool IsChecklist => Type == typeof(HashSet<string>);
+        // What it was once the saved settings were applied: what a mod that reads it at startup has.
+        public object? AtLaunch { get; set; }
+
+        // Throws what the mod's getter does: such a setting is left out (Read). Attributes that make no sense are left
+        // out and said (problem).
+        public Setting(PropertyInfo member, Action<string> problem)
+        {
+            _member = member;
+            var initial = Copy(member.GetValue(null));
+            var extras = new Extras(member, Extras.Setting);
+            SavedAs = member.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name is { Length: > 0 } saved ? saved : member.Name;
+            Stored = member.GetCustomAttribute<JsonIgnoreAttribute>() is not { Condition: JsonIgnoreCondition.Always };
+            Label = member.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName is { Length: > 0 } name ? name : Spaced(member.Name);
+            About = member.GetCustomAttribute<DescriptionAttribute>()?.Description;
+            Heading = member.GetCustomAttribute<CategoryAttribute>()?.Category;
+            Range = member.GetCustomAttribute<RangeAttribute>() is { } range ? Ends(range, problem) : null;
+            Choices = Type == typeof(Key) ? null : Type.IsEnum ? [.. Enum.GetValues(Type).Cast<object>()]
+                : member.GetCustomAttribute<AllowedValuesAttribute>() is { } allowed ? Allowed(allowed, problem) : null;
+            Applies = (When)extras.Get<int>("Applies");
+            HostDecides = extras.Get<bool>("HostDecides");
+            _blocked = Reason(member.DeclaringType, extras.Get<string>("BlockedBy"), Key, "BlockedBy", problem);
+
+            var step = extras.Get<double>("Step");
+            if (step != 0 && (Range == null || !(step > 0) || !double.IsFinite(step)))
+            {
+                problem($"{Key}: Step needs a [Range] and has to be above 0, so it's left out");
+                step = 0;
+            }
+            Step = step != 0 ? step : Type == typeof(int) ? 1 : Range is { } ends ? (ends.Max - ends.Min) / 100 : 0;
+
+            if (IsChecklist)
+            {
+                _options = Method(extras.Get<string>("Choices"), typeof(IEnumerable<(string, string, string)>), []);
+                if (_options == null)
+                    throw new InvalidOperationException("Choices has to name a static method that takes nothing and returns IEnumerable<(string Value, string Label, string Group)>");
+                if (extras.Get<string>("Check") is { } check && (_check = Method(check, typeof(string), [Type])) == null)
+                    problem($"{Key}: Check names {check}, which has to be a static method: string? {check}(HashSet<string> next)");
+            }
+
+            (Default, Resets) = (initial, Stored);
+            if (member.GetCustomAttribute<DefaultValueAttribute>() is { } given)
+            {
+                if (As(given.Value) is { } value && Fit(value) is { } fits)
+                    (Default, Resets) = (fits, true);
+                else
+                    problem($"{Key}: [DefaultValue({given.Value ?? "null"})] isn't a value it takes, so it's left out");
+            }
+            if (initial != null && !Same(Fit(initial), initial))
+                problem($"{Key}: its own default ({initial}) isn't a value it takes");
+        }
+
+        MethodInfo? Method(string? name, Type returns, Type[] takes) => name != null && _member.DeclaringType is { } page && Hook(page, name, takes) is { } method
+            && returns.IsAssignableFrom(method.ReturnType) ? method : null;
+
+        // A value as the property's type: [AllowedValues(1, 2)] and [DefaultValue(1)] on a double give ints. Null if it
+        // isn't one.
+        object? As(object? value)
+        {
+            try
+            {
+                if (value == null || value.GetType() == Type)
+                    return value;
+                if (Type.IsEnum || IsChecklist)
+                    return null;
+                var converted = Convert.ChangeType(value, Type, Invariant);
+                return Type != typeof(int) || Convert.ToDouble(value, Invariant) == Convert.ToDouble(converted, Invariant) ? converted : null;
+            }
+            catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException)
+            {
+                return null;
+            }
+        }
+
+        (double, double)? Ends(RangeAttribute range, Action<string> problem)
+        {
+            if (!Number(Type))
+            {
+                problem($"{Key}: [Range] is only for int, float and double, so it's left out");
+                return null;
+            }
+            try
+            {
+                var (min, max) = (Convert.ToDouble(range.Minimum, Invariant), Convert.ToDouble(range.Maximum, Invariant));
+                if (min < max && double.IsFinite(min) && double.IsFinite(max))
+                    return (min, max);
+                problem($"{Key}: [Range]'s minimum has to be below its maximum, so it's left out");
+            }
+            catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException)
+            {
+                problem($"{Key}: [Range]'s ends can't be read as numbers, so it's left out");
+            }
+            return null;
+        }
+
+        List<object>? Allowed(AllowedValuesAttribute allowed, Action<string> problem)
+        {
+            var values = new List<object>();
+            foreach (var value in allowed.Values)
+                if (As(value) is { } converted)
+                    values.Add(converted);
+                else
+                    problem($"{Key}: [AllowedValues] has {value ?? "null"}, which isn't a value of {Type.Name}");
+            if (values.Count > 0)
+                return values;
+            problem($"{Key}: [AllowedValues] has no value it can use, so it's left out");
+            return null;
+        }
+
+        // A choice's words: an enum member's [Description], or its name.
+        public string ChoiceLabel(object choice) => (Type.IsEnum && Type.GetField(choice.ToString() ?? "") is { } field
+            ? field.GetCustomAttribute<DescriptionAttribute>()?.Description : null) ?? choice.ToString() ?? "";
+
+        // The mod's getter may throw later on: then the default.
+        public object? Value => Try("its getter", () => _member.GetValue(null), Default);
+
+        // What a checklist has ticked; a copy, so ours isn't the mod's own set.
+        public HashSet<string> Ticked => Copy(Value) as HashSet<string> ?? [];
+
+        // Null when it was set, else what the mod's setter threw.
+        public string? Give(object? value)
+        {
+            try
+            {
+                _member.SetValue(null, Copy(value));
+                return null;
+            }
+            catch (Exception e)
+            {
+                Log.Error($"[{ModEntry.ModId}] {_member.DeclaringType?.Assembly.GetName().Name}'s setting {Key} refused {value}: {Cause(e)}");
+                return Cause(e).Message;
+            }
+        }
+
+        // Why it can't be changed now, or null.
+        public string? Blocked() => _blocked?.Invoke();
+
+        // What a checklist has to tick, as the mod has it now.
+        public IReadOnlyList<Option> Options() => Try("Choices", () => (_options?.Invoke(null, null) as IEnumerable<(string Value, string Label, string Group)>)?
+            .Where(o => o.Value != null).Select(o => new Option(o.Value, o.Label ?? o.Value, o.Group ?? "")).ToList(), null) ?? [];
+
+        // Why a checklist can't be like this, or null.
+        public string? Refuses(HashSet<string> next) => Try("Check", () => _check?.Invoke(null, [Copy(next)]) as string, null);
+
+        T? Try<T>(string what, Func<T?> get, T? otherwise)
+        {
+            try
+            {
+                return get();
+            }
+            catch (Exception e)
+            {
+                if (_failed.Add(what))
+                    Log.Error($"[{ModEntry.ModId}] {_member.DeclaringType?.Assembly.GetName().Name}'s setting {Key}: {what} failed (logged once): {Cause(e)}");
+                return otherwise;
+            }
+        }
+
+        // A value as this setting takes it: in its range, one of its choices; null if it can't be.
+        public object? Fit(object? value)
+        {
+            if (value == null || value.GetType() != Type || Choices is { } choices && !choices.Contains(value))
+                return null;
+            if (IsChecklist)
+                return new HashSet<string>(((HashSet<string>)value).Where(v => v != null), StringComparer.Ordinal); // one no option has is kept: from another mod, or another version
+            if (Type == typeof(Key))
+                return Enum.IsDefined((Key)value) && (Key)value != Godot.Key.None ? value : null;
+            if (!Number(Type))
+                return value;
+            var number = Convert.ToDouble(value, Invariant);
+            return !double.IsFinite(number) ? null : Range is { } range ? Convert.ChangeType(Math.Clamp(number, range.Min, range.Max), Type, Invariant) : value;
+        }
+
+        public JsonNode? ToJson(object value) => value is HashSet<string> set
+            ? new JsonArray([.. set.Order(StringComparer.Ordinal).Select(v => (JsonNode?)JsonValue.Create(v))]) : JsonSerializer.SerializeToNode(value, Type, Json);
+    }
+
+    // A set is compared by what's in it, and never shared.
+    public static bool Same(object? a, object? b) => a is HashSet<string> x && b is HashSet<string> y ? x.SetEquals(y) : Equals(a, b);
+    static object? Copy(object? value) => value is HashSet<string> set ? new HashSet<string>(set, StringComparer.Ordinal) : value;
+
+    // The method BlockedBy names, safe to call: what it returns, or null where it throws (logged once).
+    static Func<string?>? Reason(Type? page, string? name, string member, string argument, Action<string> problem)
+    {
+        if (name == null || page == null)
+            return null;
+        if (Hook(page, name) is not { } method || method.ReturnType != typeof(string))
+        {
+            problem($"{member}: {argument} names {name}, which has to be a static method: string? {name}()");
+            return null;
+        }
+        var failed = false;
+        return () =>
+        {
+            try
+            {
+                return method.Invoke(null, null) is string { Length: > 0 } why ? why : null;
+            }
+            catch (Exception e)
+            {
+                if (!failed)
+                    Log.Error($"[{ModEntry.ModId}] {page.Assembly.GetName().Name}'s {ClassName}.{name} failed, which counts as nothing in the way (logged once): {Cause(e)}");
+                failed = true;
+                return null;
+            }
+        };
+    }
+
+    public sealed class ModAction
+    {
+        readonly MethodInfo _method;
+        readonly Func<string?>? _blocked;
+
+        public ModAction(MethodInfo method, Action<string>? problem = null)
+        {
+            _method = method;
+            Label = method.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? method.Name;
+            About = method.GetCustomAttribute<DescriptionAttribute>()?.Description;
+            var extras = new Extras(method, Extras.Action);
+            Confirm = extras.Get<string>("Confirm") is { Length: > 0 } confirm ? confirm : null;
+            _blocked = Reason(method.DeclaringType, extras.Get<string>("BlockedBy"), method.Name, "BlockedBy", problem ?? (_ => { }));
+        }
+
+        public string Key => _method.Name;
+        public string Label { get; }
+        public string? About { get; }
+        // Asked before it runs, or null.
+        public string? Confirm { get; }
+
+        // Why it can't run now, or null.
+        public string? Blocked() => _blocked?.Invoke();
+
+        // Runs it: whether it worked, and what it says came of it (or null). Never throws.
+        public async Task<(bool Worked, string? Said)> Run()
+        {
+            try
+            {
+                var result = _method.Invoke(null, null);
+                if ((result switch { Task t => t, ValueTask t => t.AsTask(), ValueTask<string> t => t.AsTask(), _ => null }) is { } task)
+                {
+                    await task;
+                    result = (task as Task<string>)?.Result;
+                }
+                return (true, result as string);
+            }
+            catch (Exception e)
+            {
+                var cause = Cause(e);
+                Log.Error($"[{ModEntry.ModId}] {_method.DeclaringType?.Assembly.GetName().Name}'s action {_method.Name} failed: {cause}");
+                return (false, cause.Message);
+            }
+        }
+    }
+}

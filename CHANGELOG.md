@@ -3,6 +3,18 @@
 What changed in each Workshop release, for players. Each version's first line is its Workshop change note
 (`changeNote` in `workshop/workshop.json`), word for word.
 
+## SSMM 0.2.0 (2026-12-08)
+
+- buttons can ask before they replace or delete something, and say why they can't be used right now
+- settings can say when they need a restart, apply from the next run, or follow the host in co-op
+- checklists for long lists of things to turn on and off, with headings and a search box
+- settings can be a key
+- the Control Panel and mod settings work with a controller or the keyboard alone
+- Reset to defaults asks first
+- a search box on pages with many settings
+- one mod's button no longer blocks every other mod's while it runs, and you can stop waiting for it
+- for mod authors: level 2 of the page standard, in docs/MOD-PAGES.md. Pages made for 0.1 work unchanged.
+
 ## SSMM 0.1.2 (2026-12-08)
 
 - a settings file edited by hand with the same setting in it twice no longer hides that mod's settings and buttons

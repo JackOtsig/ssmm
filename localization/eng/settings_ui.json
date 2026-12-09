@@ -528,5 +528,16 @@
   "SPIRE_MOD_MANAGER.SETTINGS_NOT_SAVED": "Couldn't save this, so it only lasts until you close the game.",
   "SPIRE_MOD_MANAGER.SETTING_ON": "On",
   "SPIRE_MOD_MANAGER.SETTING_OFF": "Off",
-  "SPIRE_MOD_MANAGER.PAUSE_MODS": "Mods"
+  "SPIRE_MOD_MANAGER.PAUSE_MODS": "Mods",
+  "SPIRE_MOD_MANAGER.STOP_WAITING": "Stop waiting",
+  "SPIRE_MOD_MANAGER.NOTE_NEXT_RUN": "Applies from your next run.",
+  "SPIRE_MOD_MANAGER.NOTE_RESTART": "Needs a restart.",
+  "SPIRE_MOD_MANAGER.NOTE_RESTART_NOW": "Restart the game to apply this.",
+  "SPIRE_MOD_MANAGER.NOTE_HOST": "In co-op, the host's setting is used.",
+  "SPIRE_MOD_MANAGER.ASK_RESET": "This puts {mod}'s settings back to their defaults.",
+  "SPIRE_MOD_MANAGER.ASK_RESET_YES": "Reset",
+  "SPIRE_MOD_MANAGER.PRESS_KEY": "Press a key..",
+  "SPIRE_MOD_MANAGER.CHECKLIST_COUNT": "{on} of {all}",
+  "SPIRE_MOD_MANAGER.CHECKLIST_ALL": "All",
+  "SPIRE_MOD_MANAGER.CHECKLIST_NONE": "None"
 }

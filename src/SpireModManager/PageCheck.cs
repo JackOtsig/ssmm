@@ -27,7 +27,10 @@ static class PageCheck
             if (field.FieldType == typeof(bool) || field.FieldType == typeof(string) || field.FieldType.IsEnum || ModPages.Number(field.FieldType))
                 yield return $"{field.Name}: a field isn't a setting; add {{ get; set; }} to make it one";
 
-        foreach (var property in page.GetProperties(Anything))
+        if (page.GetProperty(ModPages.LevelSlot, Anything) is { } slot && !(slot.PropertyType == typeof(int) && slot.SetMethod is { IsStatic: true, IsPublic: false }))
+            yield return $"{slot.Name}: it has to be static int {slot.Name} {{ get; private set; }}";
+
+        foreach (var property in page.GetProperties(Anything).Where(p => p.Name != ModPages.LevelSlot))
             if (Meant(property) && ModPages.WhyNotSetting(property) is { } why)
                 yield return $"{property.Name}: not a setting, because {why}";
 
@@ -40,6 +43,8 @@ static class PageCheck
                 else if (!Returns.Contains(method.ReturnType))
                     yield return $"{method.Name}: what it returns ({method.ReturnType.Name}) isn't shown; return a string or a Task<string>";
             }
+            else if (new ModPages.Extras(method, ModPages.Extras.Action).Given)
+                yield return $"{method.Name}: not an action, because it has no [DisplayName]";
             if (method.Name == ModPages.ChangedHook && !(method.IsStatic && method.GetParameters().Length == 0))
                 yield return $"{method.Name}: never called; it has to be static void {method.Name}()";
             else if (method.Name == ModPages.TranslateHook
@@ -54,5 +59,6 @@ static class PageCheck
 
     // It has an attribute only a setting would.
     static bool Meant(PropertyInfo property) => property.IsDefined(typeof(DisplayNameAttribute)) || property.IsDefined(typeof(RangeAttribute))
-        || property.IsDefined(typeof(AllowedValuesAttribute)) || property.IsDefined(typeof(CategoryAttribute));
+        || property.IsDefined(typeof(AllowedValuesAttribute)) || property.IsDefined(typeof(CategoryAttribute))
+        || new ModPages.Extras(property, ModPages.Extras.Setting).Given;
 }
