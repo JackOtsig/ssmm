@@ -22,7 +22,7 @@ static class Modal
 #endif
 
     // Opens a dialog and returns the column to fill, or null if there's nowhere to show it.
-    public static VBoxContainer? Open(Node owner, string name, float width, int separation, bool page = false)
+    public static VBoxContainer? Open(Node owner, string name, float width, int separation)
     {
         foreach (var open in _owners.Keys.ToList())
             Close(open);
@@ -45,10 +45,9 @@ static class Modal
         layer.AddChild(center);
 
         // The frame is the theme's PanelContainer look.
-        var look = page ? Ui.PageTheme : Ui.Theme; // the Control Panel is a page; the rest are popups
-        var frame = look.GetStylebox("panel", "PanelContainer");
+        var frame = Ui.Theme.GetStylebox("panel", "PanelContainer");
         var sides = frame.GetMargin(Godot.Side.Left) + frame.GetMargin(Godot.Side.Right);
-        var panel = new PanelContainer { Theme = look, CustomMinimumSize = new Vector2(width - 2 * Modal.Side + sides, 0) };
+        var panel = new PanelContainer { Theme = Ui.Theme, CustomMinimumSize = new Vector2(width - 2 * Modal.Side + sides, 0) };
         center.AddChild(panel);
         var column = new VBoxContainer { Name = "Column" };
         column.AddThemeConstantOverride("separation", separation);
