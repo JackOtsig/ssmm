@@ -500,6 +500,8 @@ each mod's settings in one place.
 library when it's there, by returning null from the `[SettingsIn]` property:
 
 ```csharp
+using System.Linq;
+
 [SettingsIn, JsonIgnore] public static Config? Options => ModConfigIsThere ? null : Config.Current;
 
 static bool ModConfigIsThere =>
@@ -512,4 +514,5 @@ Control Panel either way, and your mod registers as before.
 
 - Every setting has to come through that property. A page with any other setting hides the library's.
 - With the library there, the log warns that `Options` "returned nothing when the game started". That's expected.
+- Use the same check your mod uses to decide whether to register, or the settings show in both places or in neither.
 - Keep the check a property, as above, not a field: it has to run when SSMM reads the page, once every mod has loaded.
