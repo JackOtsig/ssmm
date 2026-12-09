@@ -112,16 +112,26 @@ Decide once for each `[SettingsIn]` property:
 
 - **Your mod loads and saves them itself:** add `[JsonIgnore]`, as in the second example. SSMM only reads and sets the
   values. Add `static void SaveSettings()` to the page and save your file there. SSMM calls it after the player changes
-  one of these values and after a reset, and never when the game starts, so it can't write over a file your mod
-  couldn't read. Leave it out if your setters already save.
+  one of these values and after a reset, never when the game starts. Leave it out if your setters already save.
 - **Your mod reads them from a file it never writes:** leave `[JsonIgnore]` out. SSMM saves only the values the player
   changes in the menu, and puts those on top of your file's at each launch. A value the player never touched still
   follows your file.
 - **They're only values in your code:** leave `[JsonIgnore]` out, as in the first example. SSMM saves what the player
   changes and puts it back at each launch, after your mod's initializer has run.
 
-SSMM never changes a value unless the player does. One that's outside its `[Range]` or isn't one of its
-`[AllowedValues]` stays as your mod set it, and is shown as it is, until the player picks another.
+Three ways to lose a player's values without noticing:
+
+- **A file your mod couldn't read.** If your mod goes on with defaults, the first change the player makes calls
+  `SaveSettings`, and your save replaces the file. Rename or copy a file you can't read before going on.
+- **A value your initializer uses.** SSMM's saved values arrive after it. Take the first bullet for those and save them
+  yourself, so your mod has them when it starts.
+- **Json attributes on your own class.** They mean the same to System.Text.Json as to SSMM. On a member of a class your
+  mod reads or writes with it, `[JsonIgnore]` stops your mod saving that member and `[JsonPropertyName]` renames it in
+  your file. Put them on the `[SettingsIn]` property.
+
+SSMM sets a value only when the player changes it, when it puts back one it saved for them, and on a reset. A value
+that's outside its `[Range]` or isn't one of its `[AllowedValues]` stays as your mod set it, and is shown as it is,
+until the player picks another.
 
 ### What becomes a setting
 
@@ -162,6 +172,7 @@ own. Methods you name with `BlockedBy`, `Choices` or `Check` are looked for in t
 
 ### Things to know
 
+- A static class with `[JsonIgnore]` isn't touched by "Reset to defaults", except members with a `[DefaultValue]`.
 - If it's an object, SSMM asks your property for it every time it reads or sets a value. So create it in your mod's
   initializer, and you can replace it with a new one later. If the property returns null when the game starts, its
   settings are left out and the log says so.
@@ -453,8 +464,9 @@ earlier level work unchanged, and always will.
 An older SSMM ignores what it doesn't know:
 
 - **SSMM 0.2 and 0.1** don't know `[SettingsIn]`: those settings aren't shown, and keep the values in your code or
-  your own file. They don't show a `Godot.Color`, never call `SaveSettings`, show a `string` with `Choices` as a text
-  box, and don't accept `Key.None`. The rest of the page works.
+  your own file. They don't show a `Godot.Color`, show a `string` with `Choices` as a text box, and don't accept
+  `Key.None`. They never call `SaveSettings`, so a `[JsonIgnore]` property on the page itself should save in its own
+  `set`. The rest of the page works.
 - **SSMM 0.1** shows a setting without its step or its note, and runs an action without asking first. It saves and
   restores a `[JsonIgnore]` setting like any other, and shows a `Godot.Key` as a button for every key there is.
 
@@ -465,9 +477,8 @@ internal static int MenuApi { get; private set; }
 ```
 
 SSMM sets it to its level in step 2 of [When your code runs](#when-your-code-runs), before it uses anything else on
-the page. It's still 0 in your initializer. A deferred call made from your initializer already sees it, and so does
-anything later. If you keep your mod's own settings screen for players without SSMM, show it when `MenuApi` is less
-than the level your page needs.
+the page, so it's still 0 in your initializer. If you keep your mod's own settings screen for players without SSMM,
+show it when `MenuApi` is less than the level your page needs.
 
 ## Mods that use a settings library
 
@@ -485,14 +496,20 @@ still has the values, saves them and calls your code when one changes.
 You can still add a `ModMenuPage` for actions. If it has settings too, SSMM shows those and not the library's, so keep
 each mod's settings in one place.
 
-**If your mod uses a library only when it's installed**, and has its own file otherwise, a page with settings and the
-library would each hold a copy of the values, and the library's can go back over yours at the next launch. Pick one per
-launch: register with the library only when SSMM hasn't read your page.
+**If your mod uses a library only when it's installed**, and its own file otherwise, leave the settings to the
+library when it's there, by returning null from the `[SettingsIn]` property:
 
 ```csharp
-Callable.From(() =>
-{
-    if (ModMenuPage.MenuApi < 3)
-        RegisterWithModConfig();
-}).CallDeferred();
+[SettingsIn, JsonIgnore] public static Config? Options => ModConfigIsThere ? null : Config.Current;
+
+static bool ModConfigIsThere =>
+    AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetType("ModConfig.ModConfigApi") != null);
 ```
+
+With the library, your page then has no settings, so SSMM shows the ones your mod registered with the library, and
+changes go through the library as they always did. Without it, SSMM shows your own object's. Your actions are in the
+Control Panel either way, and your mod registers as before.
+
+- Every setting has to come through that property. A page with any other setting hides the library's.
+- With the library there, the log warns that `Options` "returned nothing when the game started". That's expected.
+- Keep the check a property, as above, not a field: it has to run when SSMM reads the page, once every mod has loaded.
