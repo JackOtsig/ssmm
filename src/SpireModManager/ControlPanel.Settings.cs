@@ -129,8 +129,9 @@ static partial class ControlPanel
         var (control, update) =
             setting.IsChecklist ? ChecklistButton(owner, page, setting, again)
             : setting.IsButton ? PressButton(setting, set)
-            : setting.Type == typeof(bool) ? Choices([(Menus.Text("SPIRE_MOD_MANAGER.SETTING_ON"), true), (Menus.Text("SPIRE_MOD_MANAGER.SETTING_OFF"), false)], setting, set)
-            : setting.Choices is { } choices ? Choices([.. choices.Select(c => (page.Say(setting.ChoiceLabel(c)), c))], setting, set)
+            : setting.Type == typeof(bool) ? Choices(() => [(Menus.Text("SPIRE_MOD_MANAGER.SETTING_ON"), true), (Menus.Text("SPIRE_MOD_MANAGER.SETTING_OFF"), false)], setting, set)
+            : setting.Choices is { } choices ? Choices(() => [.. choices.Select(c => (page.Say(setting.ChoiceLabel(c)), c))], setting, set)
+            : setting.IsPick ? Choices(() => Picks(setting), setting, set)
             : setting.Type == typeof(Key) ? KeyButton(setting, set)
             : setting.Type == typeof(Color) ? ColorButton(setting, set)
             : setting.Range is { } range ? Slider(setting, range, set)
@@ -161,10 +162,20 @@ static partial class ControlPanel
         return row;
     }
 
-    // Side by side, the chosen one lit and ticked; a long list wraps.
-    static (Control, Action<bool>) Choices(List<(string Label, object Value)> choices, ModPages.Setting setting, Action<object?> set)
+    // The mod's list as it is now, and what's picked where that isn't in it: it stays until the player picks another.
+    static List<(string Label, object Value)> Picks(ModPages.Setting setting)
     {
-        Container box = choices.Count > 3 ? new HFlowContainer { CustomMinimumSize = new Vector2(Inner / 2, 0), Alignment = FlowContainer.AlignmentMode.End } : new HBoxContainer();
+        List<(string Label, object Value)> picks = [.. setting.Options().DistinctBy(o => o.Value).Select(o => (o.Label, (object)o.Value))];
+        if (setting.Value is string { Length: > 0 } now && !picks.Any(p => Equals(p.Value, now)))
+            picks.Add((now, now));
+        return picks;
+    }
+
+    // Side by side, the chosen one lit and ticked; a long list wraps.
+    static (Control, Action<bool>) Choices(Func<List<(string Label, object Value)>> list, ModPages.Setting setting, Action<object?> set)
+    {
+        var choices = list();
+        Container box = choices.Count > 3 || setting.IsPick ? new HFlowContainer { CustomMinimumSize = new Vector2(Inner / 2, 0), Alignment = FlowContainer.AlignmentMode.End } : new HBoxContainer();
         (box.Name, box.SizeFlagsVertical) = ("Choices", Control.SizeFlags.ShrinkCenter);
         object? shown = null;
         var can = true;
@@ -196,8 +207,11 @@ static partial class ControlPanel
             can = allowed;
             foreach (var button in box.GetChildren().OfType<Button>())
                 button.Disabled = !allowed;
-            if (!Equals(shown, setting.Value))
-                Callable.From(Fill).CallDeferred(); // after this press: the pressed button is made again
+            var now = list();
+            if (Equals(shown, setting.Value) && now.SequenceEqual(choices))
+                return;
+            choices = now;
+            Callable.From(Fill).CallDeferred(); // after this press: the pressed button is made again
         });
     }
 
@@ -325,7 +339,7 @@ static partial class ControlPanel
         (button.SizeFlagsVertical, button.CustomMinimumSize) = (Control.SizeFlags.ShrinkCenter, new Vector2(160, 32));
         var waiting = false;
         // Where it can be none.
-        var clear = setting.AnyKeys ? Button("SPIRE_MOD_MANAGER.CLEAR", () => set(Key.None), "ClearKey") : null;
+        var clear = setting.AnyKeys || setting.CanBeNone ? Button("SPIRE_MOD_MANAGER.CLEAR", () => set(Key.None), "ClearKey") : null;
         void Put()
         {
             waiting = false;

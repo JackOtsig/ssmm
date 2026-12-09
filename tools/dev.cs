@@ -63,7 +63,9 @@ const string ModId = "SSMM";
 // next run (any repo's) gets the game.
 const int TimeoutSeconds = 300;
 var root = Path.GetDirectoryName(ScriptDir()) ?? ".";
-var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SlayTheSpire2");
+// STS2_DEV_APPDATA: a folder to use for this run's %APPDATA%, so it shares no saves with other dev copies and needn't wait for them.
+var ownAppData = Environment.GetEnvironmentVariable("STS2_DEV_APPDATA") is { Length: > 0 } given ? Path.GetFullPath(given) : null;
+var userData = Path.Combine(ownAppData ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SlayTheSpire2");
 var sandbox = Path.Combine(userData, "default", "1");
 var outDir = Path.Combine(root, "out", "selftest");
 var logPath = Path.Combine(root, "out", "dev.log");
@@ -266,6 +268,8 @@ var start = new ProcessStartInfo(Path.Combine(DevDir, "SlayTheSpire2.exe"), ["--
 var windowed = mode == "launch" || (!smoke && args.Contains("--window"));
 if (!windowed)
     start.ArgumentList.Add("--headless");
+if (ownAppData != null)
+    start.Environment["APPDATA"] = ownAppData;
 start.Environment["SPIRE_MOD_MANAGER_DEV"] = "1"; // the mod marks the window "[DEV]"
 if (File.Exists(Path.Combine(DevDir, "override.cfg")))
     File.Delete(Path.Combine(DevDir, "override.cfg")); // an earlier no-focus experiment: it kept the window on top
@@ -965,7 +969,7 @@ string? WaitForOtherDevCopies()
 {
     var real = Path.GetFullPath(GameDir).TrimEnd('\\') + "\\";
     List<string> Others() => [.. Process.GetProcessesByName("SlayTheSpire2").Select(p => ExePath(p) ?? $"process {p.Id}")
-        .Where(path => !path.StartsWith(real, StringComparison.OrdinalIgnoreCase))];
+        .Where(path => ownAppData != null ? path.StartsWith(Path.GetFullPath(DevDir) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) : !path.StartsWith(real, StringComparison.OrdinalIgnoreCase))];
     var giveUp = DateTime.Now.AddMinutes(30);
     var said = false;
     while (Others() is { Count: > 0 } others)

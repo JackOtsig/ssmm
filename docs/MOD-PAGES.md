@@ -30,7 +30,8 @@ The class can be `internal` and in any namespace, but not inside another class. 
 - [Settings](#settings)
 - [Actions](#actions)
 - [Extras: ModMenu.cs](#extras-modmenucs)
-- [Checklists](#checklists)
+- [Lists made at run time](#lists-made-at-run-time)
+- [Keys](#keys)
 - [When your code runs](#when-your-code-runs)
 - [Co-op](#co-op)
 - [Where settings are saved](#where-settings-are-saved)
@@ -93,7 +94,7 @@ internal static class ModMenuPage
 {
     [SettingsIn, JsonIgnore] public static Config Config => Config.Current;
 
-    static void SettingsChanged() => Config.Current.Save();
+    static void SaveSettings() => Config.Current.Save();
 }
 ```
 
@@ -109,17 +110,24 @@ public static int PlayerLimit { get => LobbyPatch.PlayerLimit; set => LobbyPatch
 
 Decide once for each `[SettingsIn]` property:
 
-- **Your mod already loads and saves them itself:** add `[JsonIgnore]`, as in the second and third examples. SSMM then
-  only reads and sets the values. If setting one doesn't already save your file, save it in `SettingsChanged`, which SSMM
-  calls after every change (and once at launch).
-- **They're only values in your code:** leave `[JsonIgnore]` out, as in the first example. SSMM saves each value and puts
-  it back at every launch, after your mod's initializer has run.
+- **Your mod loads and saves them itself:** add `[JsonIgnore]`, as in the second example. SSMM only reads and sets the
+  values. Add `static void SaveSettings()` to the page and save your file there. SSMM calls it after the player changes
+  one of these values and after a reset, and never when the game starts, so it can't write over a file your mod
+  couldn't read. Leave it out if your setters already save.
+- **Your mod reads them from a file it never writes:** leave `[JsonIgnore]` out. SSMM saves only the values the player
+  changes in the menu, and puts those on top of your file's at each launch. A value the player never touched still
+  follows your file.
+- **They're only values in your code:** leave `[JsonIgnore]` out, as in the first example. SSMM saves what the player
+  changes and puts it back at each launch, after your mod's initializer has run.
+
+SSMM never changes a value unless the player does. One that's outside its `[Range]` or isn't one of its
+`[AllowedValues]` stays as your mod set it, and is shown as it is, until the player picks another.
 
 ### What becomes a setting
 
 In the class you point at, every field and property that is all of these:
 
-- public. A `const` or `readonly` field is left out, and so is a property without a public get and a public set.
+- public. A `const` or `readonly` field is left out, and so is a property without a public get and a public `set` or `init`.
 - static if you gave `typeof(...)`, not static if you gave an object.
 - written in that class itself, not in a class it inherits from.
 - one of the types in [Settings](#settings).
@@ -146,7 +154,8 @@ public static int ExtraPotionSlots = 1;
 public static bool FastMap { get; set; } = true;
 ```
 
-`[DisplayName]` doesn't compile on a field. Add `{ get; set; }` after the field's name, as above, and it does.
+`[DisplayName]` doesn't compile on a field. Add `{ get; set; }` after the field's name, as above, and it does. Fields
+declared together (`public bool A = true, B = true;`) have to be split into one declaration each first.
 
 `[Category("...")]` on the `[SettingsIn]` property is the heading for everything in it that has no `[Category]` of its
 own. Methods you name with `BlockedBy`, `Choices` or `Check` are looked for in the class the setting is written in.
@@ -154,10 +163,10 @@ own. Methods you name with `BlockedBy`, `Choices` or `Check` are looked for in t
 ### Things to know
 
 - If it's an object, SSMM asks your property for it every time it reads or sets a value. So create it in your mod's
-  initializer, and you can replace it with a new one later.
+  initializer, and you can replace it with a new one later. If the property returns null when the game starts, its
+  settings are left out and the log says so.
 - A saved value's name is the page property's name, a dot, and the member's name (`Options.FastMap`). If you rename the
   page property, put its old name in `[JsonPropertyName("...")]` on it.
-- With `[JsonIgnore]`, "Reset to defaults" only resets the members that have a `[DefaultValue(...)]`.
 
 ## See it in the game
 
@@ -168,10 +177,8 @@ own. Methods you name with `BlockedBy`, `Choices` or `Check` are looked for in t
 4. **Control Panel**, on the same screen, lists every mod's actions, with a Settings button next to each mod that has
    settings. During a run it's in the pause menu, as **Mods**.
 
-Pages are read once, when the game starts, so restart it after you rebuild.
-
-To check that SSMM found your page without opening anything, look in the log for this line. It names every mod with a
-page by its id, and counts the settings on the page together with the ones found through `[SettingsIn]`.
+Pages are read once, when the game starts, so restart it after you rebuild. To check that SSMM found your page, look
+in the log for this line, which names every mod with a page by its id:
 
 ```
 [INFO] [SSMM] Mod pages: YourMod (3 settings, 1 actions), SSMM (0 settings, 2 actions)
@@ -182,15 +189,17 @@ under SSMM in the Control Panel, opens it.
 
 ## Settings
 
-| Type | Shown as |
-|---|---|
-| `bool` | On / Off |
-| an `enum`, or `int`, `float`, `double` or `string` with `[AllowedValues(...)]` | a button per choice |
-| `int`, `float`, `double` with `[Range(min, max)]` | a slider |
-| `int`, `float`, `double`, `string` | a text box |
-| `Godot.Key` | a button that takes the next key pressed |
-| `Godot.Color` | a colour picker |
-| `HashSet<string>` | a [checklist](#checklists) |
+| Type | Shown as | Set when |
+|---|---|---|
+| `bool` | On / Off | pressed |
+| an `enum`, or `int`, `float`, `double` or `string` with `[AllowedValues(...)]` | a button per choice | pressed |
+| `int`, `float`, `double` with `[Range(min, max)]` | a slider | let go, not while dragging |
+| `int`, `float`, `double`, `string` | a text box. A null string shows as empty. | Enter, leaving the box, or closing |
+| `Godot.Key` | a button that takes the next key pressed. See [Keys](#keys). | the key is pressed |
+| `Godot.Color` | a colour picker | the picker closes |
+| `HashSet<string>`, or a `string` with `Choices` | a [list made at run time](#lists-made-at-run-time) | ticked or picked |
+
+After every change, each row on the open page reads its value and its `BlockedBy` again.
 
 The attributes are .NET's own:
 
@@ -199,12 +208,20 @@ The attributes are .NET's own:
 | `[DisplayName("...")]` | The label. Without it, `ExtraCards` shows as "Extra Cards". | `System.ComponentModel` |
 | `[Description("...")]` | A line under the label. On an enum member, that choice's label. | `System.ComponentModel` |
 | `[Category("...")]` | A heading above this setting, if the one before it has another. | `System.ComponentModel` |
-| `[DefaultValue(...)]` | What "Reset to defaults" sets. Without it, the value your code starts with. | `System.ComponentModel` |
+| `[DefaultValue(...)]` | What "Reset to defaults" sets. See below for what it sets without this. | `System.ComponentModel` |
 | `[Browsable(false)]` | In a `[SettingsIn]` class: not a setting. | `System.ComponentModel` |
-| `[Range(min, max)]` | Limits a number. A value outside is moved to the nearest end. | `System.ComponentModel.DataAnnotations` |
-| `[AllowedValues(...)]` | The only values it takes. | `System.ComponentModel.DataAnnotations` |
+| `[Range(min, max)]` | The lowest and highest the player can set. | `System.ComponentModel.DataAnnotations` |
+| `[AllowedValues(...)]` | The only values the player can pick. | `System.ComponentModel.DataAnnotations` |
 | `[JsonPropertyName("...")]` | The name it's saved under. When you rename a setting, put its old name here and players keep their value. | `System.Text.Json.Serialization` |
-| `[JsonIgnore]` | SSMM shows and sets it but doesn't save it. For a value your mod keeps in its own file. It's only reset if it has a `[DefaultValue]`. | `System.Text.Json.Serialization` |
+| `[JsonIgnore]` | SSMM shows and sets it but doesn't save it. For a value your mod keeps in its own file. | `System.Text.Json.Serialization` |
+
+**Reset to defaults** sets each setting to the first of these it has, and leaves it alone if it has none:
+
+1. its `[DefaultValue]`
+2. for a setting SSMM saves: the value it had when SSMM first read your page. That's after your initializer, so after
+   your mod loaded its own file, and before SSMM put the player's saved value on top.
+3. for a `[JsonIgnore]` setting in a `[SettingsIn]` object: the value a new object of that class has. SSMM makes one,
+   once, when the game starts, if the class has a public constructor without parameters.
 
 ## Actions
 
@@ -248,11 +265,11 @@ On a setting:
 
 | | |
 |---|---|
-| `Step` | How far a slider moves at a time. |
+| `Step` | How far a slider moves at a time, counted from the `[Range]` minimum: from 5 in steps of 25 it stops at 5, 30, 55 and so on. Without it, 1 for an `int` and a hundredth of the range otherwise. |
 | `Applies` | `Applies.NextRun` shows "Applies from your next run." `Applies.Restart` shows "Needs a restart." |
 | `HostDecides` | Shows "In co-op, the host's setting is used." |
 | `BlockedBy` | Names a method that says why the setting can't be changed now, or returns null when it can. |
-| `Choices`, `Check` | For [checklists](#checklists). |
+| `Choices`, `Check` | For [lists made at run time](#lists-made-at-run-time). |
 
 On an action:
 
@@ -268,10 +285,12 @@ On a property of the page: `[SettingsIn]`, for [settings your mod already has](#
 The methods you name are static, can be private, and are called whenever the page is drawn. Keep them quick, and don't
 change anything in them. Use `nameof`, so a typo is a compile error.
 
-## Checklists
+## Lists made at run time
 
-For a long list of things to turn on and off, use a `HashSet<string>` holding the ticked ones, and name a method that
-returns everything there is to tick. This needs [ModMenu.cs](ModMenu.cs).
+Both need [ModMenu.cs](ModMenu.cs), and a method that returns what there is to choose from. It's called each time the
+page or the list is opened, so it can use files, game data and the player's language.
+
+**Many things to turn on and off:** a `HashSet<string>` holding the ticked ones, shown as a checklist with a search box.
 
 ```csharp
 [DisplayName("Rooms that can appear"), Setting(Choices = nameof(Rooms), Check = nameof(WhyNot))]
@@ -288,33 +307,68 @@ static string? WhyNot(HashSet<string> next) =>
     next.Contains("boss1") || next.Contains("boss2") ? null : "One boss has to stay.";
 ```
 
+**One to pick:** a `string` holding the picked `Value`, shown as a button per choice.
+
+```csharp
+[DisplayName("Waveform"), Setting(Choices = nameof(Waveforms))]
+public static string Waveform { get; set; } = "Pulse";
+```
+
 - `Value` is what's saved, `Label` is what the player reads, and `Group` is the heading. `" / "` in a group makes a heading
-  with smaller ones under it. Use `""` for no heading.
-- The method is called each time the list is opened, so it can use game data and the player's language.
-- The same value can be under two headings. It's one thing, and both boxes follow each other.
-- `Check` is optional. It gets the set as it would become, and returns why that isn't allowed, or null.
-- Ticked values that aren't in your list are kept. They may belong to another version of your mod.
+  with smaller ones under it. Use `""` for no heading. A `string`'s choices have no headings.
+- In a checklist the same value can be under two headings. It's one thing, and both boxes follow each other.
+- `Check` is optional and for checklists. It gets the set as it would become, and returns why that isn't allowed, or null.
+- Values that aren't in your list are kept: a ticked one stays ticked, and a `string` that isn't a choice stays until the
+  player picks one.
 
 If your mod keeps a list of switches by name already (a dictionary, or a list of option objects), a checklist with
 `[JsonIgnore]` and a get and set that read and write that list shows all of them with one property.
 
+## Keys
+
+A `Godot.Key` setting holds the key by what's printed on it (`InputEventKey.Keycode`), so "A" is the key marked A on
+any keyboard layout. Check it the same way:
+
+```csharp
+public static bool OverlayHeld => Input.IsKeyPressed(ModMenuPage.OverlayKey);
+
+public static bool IsPanic(InputEvent input) =>
+    input is InputEventKey { Pressed: true, Echo: false } key && key.Keycode == ModMenuPage.PanicKey;
+```
+
+If your mod reads physical keys (`PhysicalKeycode`, `Input.IsPhysicalKeyPressed`), switch to the checks above, or
+compare `DisplayServer.KeyboardGetKeycodeFromPhysical(key.PhysicalKeycode)` with the setting. Otherwise the menu and
+the game disagree on keyboards that aren't QWERTY.
+
+A key whose default is `Key.None` can be left unset: that shows as "None", and the row has a Clear button. A key with
+another default can't be cleared. If your mod loads the key into a static class itself, add `[DefaultValue(Key.None)]`,
+because SSMM can't tell the default from the value you loaded. Modifier keys alone aren't taken, and Escape cancels.
+
 ## When your code runs
 
-1. The game calls your mod's initializer. Settings still have the values in your code, or the ones your mod loaded itself.
-2. SSMM applies the values it saved, after every mod has loaded and before the game builds its cards, relics and rooms.
+1. The game calls your mod's initializer. Settings have the values in your code, or the ones your mod loaded itself.
+2. SSMM reads every page and applies the values it saved. This is after every mod has loaded and before the game's
+   first frame, so before it builds its cards, relics and rooms.
 3. From then on, a change in the menu sets your property or field straight away, during a run too.
 
 So don't read a setting that SSMM saves in your initializer. Read it where you use it. If a Harmony patch depends on a
 setting, always apply the patch and check the setting inside it.
 
-To react to changes, add `static void SettingsChanged()` to the page. It's called once after step 2 and again after
-every change. To react to one setting, use that property's own `set`.
+Two methods you can add to the page:
 
-Without SSMM, none of this is called. Don't put anything in `SettingsChanged` that your mod needs in order to work.
+- `static void SettingsChanged()` is for applying settings. It's called once at the end of step 2, and after every change
+  and reset. Don't save your own file here: the call in step 2 would write over a file your mod failed to read.
+- `static void SaveSettings()` is for saving your own file. It's called after `SettingsChanged`, only when the player
+  changed or reset a `[JsonIgnore]` setting, once however many a reset touched. If it throws, the player is told the
+  change wasn't saved.
+
+To react to one setting, use that property's own `set`. Without SSMM, none of this is called. Don't put anything in
+these methods that your mod needs in order to work.
 
 ## Co-op
 
-SSMM doesn't send settings between players.
+Only players who want SSMM need it: someone without it can join, and your mod uses its own values there. SSMM doesn't
+send settings between players.
 
 - If a setting only changes what this player sees or is asked, players can have different values and there's nothing to do.
 - If it changes what happens in the game, everyone needs the same value. Take the host's when the run starts, send it to
@@ -323,7 +377,8 @@ SSMM doesn't send settings between players.
 
 ## Where settings are saved
 
-The settings SSMM saves are in your mod's own folder, as `<your mod id>.settings.json`:
+The settings SSMM saves are in your mod's own folder, as `<your mod id>.settings.json`. Only values the player has
+changed are in it. "Reset to defaults" takes them out again.
 
 ```json
 {
@@ -343,7 +398,8 @@ the file doesn't reset anything: use "Reset to defaults".
 - If your mod already writes a file with exactly this name, mark every setting `[JsonIgnore]`, so SSMM has nothing to
   save there. SSMM from 0.3 leaves such a file alone in any case and keeps its values only in its own copy. SSMM 0.2 and
   0.1 would write over it.
-- A saved value that no longer fits (another type, or not one of the choices) is ignored, and your default is used.
+- A saved value is put within `[Range]` when it's applied. One that no longer fits (another type, or not one of the
+  choices) is ignored, and the setting keeps the value your mod gave it.
 - Values for settings your mod no longer has stay in the file.
 - The file is shared by everyone who plays on that PC, and it isn't in Steam Cloud.
 
@@ -369,23 +425,15 @@ SSMM writes what it left out of your page, and why, in the game's log:
 [WARN] [SSMM] YourMod ModMenuPage: Config: left out, because SSMM can't show their type: Pinned (List`1)
 ```
 
-"Copy a mod report", under SSMM in the Control Panel, copies the same lines. The usual causes:
-
-- a setting on the page is a field, or isn't `public static` with a public get and set
-- a `[SettingsIn]` class's members aren't public
-- an action has a parameter, or no `[DisplayName]`
-- a method you named has other parameters or returns something else than the guide shows
-- `SettingsChanged` or `Translate` is spelled or shaped differently
-
-`SettingsChanged`, `Translate` and the methods you name are called by SSMM through reflection, so your editor may mark
-them as unused.
+"Copy a mod report", under SSMM in the Control Panel, copies the same lines. The usual causes: something isn't
+`public`, a setting on the page is a field, an action has a parameter or no `[DisplayName]`, or a method SSMM calls by
+name (`SettingsChanged`, `SaveSettings`, `Translate`, the ones you name) is spelled or shaped differently. Your editor
+may mark those methods as unused, since SSMM calls them through reflection.
 
 ## Releasing and updating
 
-- Nothing goes in your mod's manifest: SSMM isn't a dependency. Players without it get the values in your code, or
-  the ones your mod loads itself.
-- Tell players the settings are in SSMM, if your mod has no other way to change them.
-- Don't include `<your mod id>.settings.json` in what you upload.
+Nothing goes in your mod's manifest: SSMM isn't a dependency. Players without it get the values in your code, or the
+ones your mod loads itself, so tell them the settings are in SSMM if your mod has no other way to change them.
 
 Later versions of your mod:
 
@@ -405,19 +453,21 @@ earlier level work unchanged, and always will.
 An older SSMM ignores what it doesn't know:
 
 - **SSMM 0.2 and 0.1** don't know `[SettingsIn]`: those settings aren't shown, and keep the values in your code or
-  your own file. They don't show a `Godot.Color` either. The rest of the page works.
+  your own file. They don't show a `Godot.Color`, never call `SaveSettings`, show a `string` with `Choices` as a text
+  box, and don't accept `Key.None`. The rest of the page works.
 - **SSMM 0.1** shows a setting without its step or its note, and runs an action without asking first. It saves and
   restores a `[JsonIgnore]` setting like any other, and shows a `Godot.Key` as a button for every key there is.
 
-To find out what your page is being read by, add this. SSMM sets it to its level before it uses anything else on the
-page. It's 0 without SSMM and with SSMM 0.1.
+To find out what your page is being read by, add this. It's 0 without SSMM and with SSMM 0.1.
 
 ```csharp
 internal static int MenuApi { get; private set; }
 ```
 
-If you keep your mod's own settings screen for players without SSMM, show it when `MenuApi` is less than the level
-your page needs. Read it when you build the screen, not in your initializer: SSMM sets it after every mod has loaded.
+SSMM sets it to its level in step 2 of [When your code runs](#when-your-code-runs), before it uses anything else on
+the page. It's still 0 in your initializer. A deferred call made from your initializer already sees it, and so does
+anything later. If you keep your mod's own settings screen for players without SSMM, show it when `MenuApi` is less
+than the level your page needs.
 
 ## Mods that use a settings library
 
@@ -434,3 +484,15 @@ still has the values, saves them and calls your code when one changes.
 
 You can still add a `ModMenuPage` for actions. If it has settings too, SSMM shows those and not the library's, so keep
 each mod's settings in one place.
+
+**If your mod uses a library only when it's installed**, and has its own file otherwise, a page with settings and the
+library would each hold a copy of the values, and the library's can go back over yours at the next launch. Pick one per
+launch: register with the library only when SSMM hasn't read your page.
+
+```csharp
+Callable.From(() =>
+{
+    if (ModMenuPage.MenuApi < 3)
+        RegisterWithModConfig();
+}).CallDeferred();
+```

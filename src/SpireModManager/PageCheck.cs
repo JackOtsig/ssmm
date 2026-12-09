@@ -15,6 +15,7 @@ static class PageCheck
     static readonly Dictionary<string, string> NearMisses = new(StringComparer.OrdinalIgnoreCase)
     {
         ["SettingChanged"] = ModPages.ChangedHook, ["OnSettingsChanged"] = ModPages.ChangedHook, ["OnSettingChanged"] = ModPages.ChangedHook,
+        ["SaveSetting"] = ModPages.SaveHook, ["OnSaveSettings"] = ModPages.SaveHook, ["SettingsSaved"] = ModPages.SaveHook,
         ["Translation"] = ModPages.TranslateHook, ["Localize"] = ModPages.TranslateHook,
     };
 
@@ -46,7 +47,7 @@ static class PageCheck
             }
             else if (new ModPages.Extras(method, ModPages.Extras.Action).Given)
                 yield return $"{method.Name}: not an action, because it has no [DisplayName]";
-            if (method.Name == ModPages.ChangedHook && !(method.IsStatic && method.GetParameters().Length == 0))
+            if ((method.Name == ModPages.ChangedHook || method.Name == ModPages.SaveHook && !method.IsDefined(typeof(DisplayNameAttribute))) && !(method.IsStatic && method.GetParameters().Length == 0))
                 yield return $"{method.Name}: never called; it has to be static void {method.Name}()";
             else if (method.Name == ModPages.TranslateHook
                 && !(method.IsStatic && method.ReturnType == typeof(string) && method.GetParameters() is [{ ParameterType: var takes }] && takes == typeof(string)))

@@ -24,9 +24,10 @@ namespace ModMenu
         /// can't be changed and the text is shown as the reason.</summary>
         public string? BlockedBy { get; set; }
 
-        /// <summary>For a HashSet&lt;string&gt;, which is shown as a checklist: nameof a static method in the same class
-        /// that returns what there is to tick, <c>IEnumerable&lt;(string Value, string Label, string Group)&gt; Name()</c>.
-        /// Group is the heading it's under, with " / " between a heading and one below it, or "".</summary>
+        /// <summary>For a HashSet&lt;string&gt; (a checklist of the ticked ones) or a string (the one picked): nameof a
+        /// static method in the same class that returns what there is to choose from,
+        /// <c>IEnumerable&lt;(string Value, string Label, string Group)&gt; Name()</c>. Group is the heading it's under,
+        /// with " / " between a heading and one below it, or "".</summary>
         public string? Choices { get; set; }
 
         /// <summary>For a checklist: nameof a static method in the same class, <c>string? Name(HashSet&lt;string&gt; next)</c>.
@@ -36,7 +37,7 @@ namespace ModMenu
 
     /// <summary>Level 3. On a public static property of your ModMenuPage class that returns typeof(a class of yours) or
     /// one of your objects: every public field and property in it is a setting. With [JsonIgnore] next to it, your mod
-    /// keeps the values and SSMM saves none of them.</summary>
+    /// keeps the values and SSMM saves none of them: save them in <c>static void SaveSettings()</c> on the page.</summary>
     [System.AttributeUsage(System.AttributeTargets.Property)]
     internal sealed class SettingsInAttribute : System.Attribute
     {

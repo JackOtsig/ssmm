@@ -18,7 +18,7 @@ namespace SpireModManager;
 // the mod's folder when it's unsubscribed or downloaded afresh.
 static partial class ModPages
 {
-    public const string ClassName = "ModMenuPage", ChangedHook = "SettingsChanged", TranslateHook = "Translate";
+    public const string ClassName = "ModMenuPage", ChangedHook = "SettingsChanged", SaveHook = "SaveSettings", TranslateHook = "Translate";
 
     // The level of the contract (docs/MOD-PAGES.md) this SSMM speaks, given to a page that has a place for it. Pages of
     // every level up to it work as they did then: what's added has to be something an older SSMM passes over.
@@ -70,6 +70,22 @@ static partial class ModPages
             catch (Exception)
             {
                 return text;
+            }
+        }
+
+        // Has the mod save the settings it keeps itself; false if that failed. A button of that name is only a button.
+        public bool Keep()
+        {
+            try
+            {
+                if (type != null && Hook(type, SaveHook) is { } save && !save.IsDefined(typeof(DisplayNameAttribute)))
+                    save.Invoke(null, null);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Log.Error($"[{ModEntry.ModId}] {Id}'s {ClassName}.{SaveHook} failed: {Cause(e)}");
+                return false;
             }
         }
 
@@ -159,7 +175,11 @@ static partial class ModPages
             if (new Extras(property, Extras.SettingsIn).Given)
             {
                 if (SourceAt(property, problems.Add) is { } source)
+                {
+                    var before = settings.Count;
                     Expand(source, member => Add(member, source), problems.Add);
+                    Defaults(source, settings.Skip(before).Where(s => s is { Stored: false, Resets: false }).ToList(), problems.Add);
+                }
             }
             else if (WhyNotSetting(property) == null)
                 Add(property, null);
@@ -255,6 +275,25 @@ static partial class ModPages
             + (inside.Count > 0 ? $" (internal: {string.Join(", ", inside)})" : ""));
     }
 
+    // The defaults of an object the mod keeps are what a new one has: what it loads its file into is made the same way.
+    static void Defaults(Source source, List<Setting> settings, Action<string> problem)
+    {
+        if (!source.IsObject || settings.Count == 0 || source.Owner.IsAbstract || source.Owner.GetConstructor(Type.EmptyTypes) is not { } make)
+            return;
+        try
+        {
+            var made = make.Invoke(null);
+            foreach (var setting in settings)
+                setting.DefaultFrom(made);
+        }
+        catch (Exception e)
+        {
+            foreach (var setting in settings)
+                setting.Resets = false;
+            problem($"{source.Name}: a new {source.Owner.Name} couldn't be made for its defaults, so \"Reset to defaults\" leaves its settings alone ({Cause(e).Message})");
+        }
+    }
+
     static Type TypeOf(MemberInfo member) => member is FieldInfo field ? field.FieldType : ((PropertyInfo)member).PropertyType;
 
     // Before anything else of the page's is used: its getters and setters may ask.
@@ -308,7 +347,7 @@ static partial class ModPages
             return new(Outcome.Failed, why);
         if (setting.Stored)
             page.Saved[setting.SavedAs] = setting.ToJson(fits);
-        return Done(page);
+        return Done(page, kept: !setting.Stored);
     }
 
     // Every setting as the mod has it, but those that can't be changed now. One whose setter throws keeps its value, and
@@ -316,13 +355,16 @@ static partial class ModPages
     public static Result Reset(Page page)
     {
         string? failed = null;
+        var kept = false;
         // Another library's mods are only told of values that change, as by its own menu.
         foreach (var setting in page.Settings.Where(s => s.Resets && s.Blocked() == null && (page.From == null || !Same(s.Value, s.Default))))
             if (setting.Give(setting.Default) is { } why)
                 failed ??= why;
             else if (setting.Stored)
                 page.Saved.Remove(setting.SavedAs);
-        var done = Done(page, all: true);
+            else
+                kept = true;
+        var done = Done(page, kept, all: true);
         return failed == null ? done : new(Outcome.Failed, failed);
     }
 
@@ -335,10 +377,13 @@ static partial class ModPages
         return new(Outcome.Changed);
     }
 
-    static Result Done(Page page, bool all = false)
+    // kept: a setting the mod keeps itself was changed. It's told first, so it saves them as it left them.
+    static Result Done(Page page, bool kept, bool all = false)
     {
         var saved = !page.Settings.Any(s => s.Stored) || Save(page);
         page.Tell(all);
+        if (kept)
+            saved &= page.Keep();
         return new(saved ? Outcome.Changed : Outcome.NotSaved);
     }
 

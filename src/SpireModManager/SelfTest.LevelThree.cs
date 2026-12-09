@@ -64,6 +64,66 @@ static partial class SelfTest
         [SettingsIn, JsonIgnore] public static Kept? Config => ThreePage.Now;
     }
 
+    // What a mod loads its own file into.
+    sealed class Loaded
+    {
+        public static bool Breaks;
+        public Loaded() { if (Breaks) throw new InvalidOperationException("made up"); }
+        [Range(0, 100)] public int Cap = 20;
+        public Color Tint { get; init; } = Colors.Red;
+        [Setting(Choices = nameof(All))] public HashSet<string> On = ["a", "b"];
+        public Key Open = Key.None;
+        [DefaultValue(7)] public int Said = 3;
+        static IEnumerable<(string, string, string)> All() => [("a", "A", ""), ("b", "B", "")];
+    }
+
+    static class LoadedPage
+    {
+        internal static Loaded Mine = new();
+        internal static readonly List<string> Calls = [];
+        internal static bool CantSave;
+        internal static string[] Files = ["one", "two"];
+        [SettingsIn, JsonIgnore] public static Loaded Config => Mine;
+        public static bool Ours { get; set; }
+        [Setting(Choices = nameof(Waves))] public static string Wave { get; set; } = "gone";
+        public static Key Panic { get; set; } = Key.None;
+        public static Key Map { get; set; } = Key.F9;
+        static IEnumerable<(string Value, string Label, string Group)> Waves() => Files.Select(f => (f, f.ToUpperInvariant(), ""));
+        static void SettingsChanged() => Calls.Add("changed");
+        static void SaveSettings()
+        {
+            Calls.Add("save");
+            if (CantSave)
+                throw new IOException("made up");
+        }
+
+        public static void Fresh(Loaded mine)
+        {
+            (Mine, Ours, Wave, Panic, Map, CantSave, Files) = (mine, false, "gone", Key.None, Key.F9, false, ["one", "two"]);
+            Calls.Clear();
+        }
+    }
+
+    // A button called as the save hook is, from before there was one; and slips with the new parts.
+    static class SaveButtonPage
+    {
+        internal static int Runs;
+        [JsonIgnore] public static bool On { get; set; }
+        [DisplayName("Save")] public static void SaveSettings() => Runs++;
+    }
+
+    static class LateBadPage
+    {
+        static void SaveSettings(int slot) { }
+        static void SettingsSaved() { }
+        [Setting(Choices = "Nowhere")] public static string Lost { get; set; } = "";
+        [Setting(Choices = nameof(Some))] public static int Number { get; set; }
+        [AllowedValues("a", "b"), Setting(Choices = nameof(Some))] public static string Both { get; set; } = "a";
+        [Range(0, 100)] public static int Over { get; set; } = 300;
+        [Range(0, 100), JsonIgnore] public static int Theirs { get; set; } = 300;
+        static IEnumerable<(string, string, string)> Some() => [];
+    }
+
     static class OnePage
     {
         public static int Players { get; set; } = 4;
@@ -131,7 +191,7 @@ static partial class SelfTest
         Check("Level 3: an object the mod put in later is the one shown and set", Equals(Of(page, "Config.Bars").Value, 9) && ModPages.Set(page, Of(page, "Config.Bars"), 4) && ThreePage.Now.Bars == 4);
         ThreePage.Now.Shown = false;
         ModPages.Reset(page);
-        Check("Level 3: Reset gives the class its values back, and the mod's own only where it says the default", Tuning.FastMap && Tuning.map_tint == Colors.Red && ThreePage.Now is { Bars: 5, Shown: false }, $"{Tuning.FastMap}, {ThreePage.Now.Bars}");
+        Check("Level 3: Reset gives the class its values back, and the mod's object what a new one has", Tuning.FastMap && Tuning.map_tint == Colors.Red && ThreePage.Now is { Bars: 5, Shown: true }, $"{Tuning.FastMap}, {ThreePage.Now.Bars}");
         ThreePage.Now = null;
         Check("Level 3: with the object gone, the default is shown and a change fails with the reason", Equals(Of(page, "Config.Bars").Value, 5)
             && ModPages.Set(page, Of(page, "Config.Bars"), 6) is { Outcome: ModPages.Outcome.Failed, Message: "Config returned nothing" });
@@ -162,6 +222,56 @@ static partial class SelfTest
             ModPages.Read(owns, typeof(OnePage), backups);
             Check($"Level 3: {ours} is still one of ours that broke, kept aside", File.Exists(file + ".broken") && File.ReadAllText(file) != ours);
         }
+
+        // What the mod keeps itself: when it's told to save, and what Reset gives.
+        Loaded Own() => new() { Cap = 300, Tint = Colors.Blue, On = ["b"], Open = Key.F8, Said = 1 };
+        var loadedMod = Made("SmmTestLoaded");
+        LoadedPage.Fresh(Own());
+        var loaded = ModPages.Read(loadedMod, typeof(LoadedPage), backups) ?? throw new InvalidOperationException("no page read");
+        Check("Level 3: at launch the mod is told of its settings, and never to save them", LoadedPage.Calls.SequenceEqual(["changed"]), string.Join(", ", LoadedPage.Calls));
+        Check("Level 3: a value of the mod's outside its limits is left alone, with nothing said", loaded.Problems.Count == 0 && LoadedPage.Mine.Cap == 300, string.Join(" | ", loaded.Problems));
+        LoadedPage.Calls.Clear();
+        ModPages.Set(loaded, Of(loaded, "Ours"), true);
+        Check("Level 3: a change to a setting of ours doesn't have the mod save", LoadedPage.Calls.SequenceEqual(["changed"]), string.Join(", ", LoadedPage.Calls));
+        LoadedPage.Calls.Clear();
+        ModPages.Set(loaded, Of(loaded, "Config.Said"), 2);
+        Check("Level 3: a change to one of the mod's has it save, after it's told", LoadedPage.Calls.SequenceEqual(["changed", "save"]), string.Join(", ", LoadedPage.Calls));
+        LoadedPage.Calls.Clear();
+        Check("Level 3: a key loaded from the mod's file can be cleared where a new object has none", ModPages.Set(loaded, Of(loaded, "Config.Open"), Key.None) && LoadedPage.Mine.Open == Key.None);
+        LoadedPage.Calls.Clear();
+        ModPages.Reset(loaded);
+        Check("Level 3: Reset gives an object what a new one has, or its [DefaultValue], and has the mod save once", LoadedPage.Mine is { Cap: 20, Said: 7, Open: Key.None } && LoadedPage.Mine.Tint == Colors.Red
+            && LoadedPage.Mine.On.SetEquals(["a", "b"]) && LoadedPage.Calls.SequenceEqual(["changed", "save"]), $"{LoadedPage.Mine.Cap}, {LoadedPage.Mine.Tint}, {string.Join(", ", LoadedPage.Calls)}");
+        LoadedPage.CantSave = true;
+        Check("Level 3: a save that fails is said, the value set", ModPages.Set(loaded, Of(loaded, "Config.Cap"), 50) is { Outcome: ModPages.Outcome.NotSaved } && LoadedPage.Mine.Cap == 50);
+
+        // Keys nobody set.
+        LoadedPage.Fresh(Own());
+        loaded = ModPages.Read(loadedMod, typeof(LoadedPage), backups) ?? loaded;
+        var pressed = (ModPages.Set(loaded, Of(loaded, "Panic"), Key.G), ModPages.Set(loaded, Of(loaded, "Panic"), Key.None), ModPages.Set(loaded, Of(loaded, "Map"), Key.None));
+        Check("Level 3: a key that starts as none can be none again, saved as such; another can't", pressed is ({ Outcome: ModPages.Outcome.Changed }, { Outcome: ModPages.Outcome.Changed }, { Outcome: ModPages.Outcome.Refused })
+            && (string?)InFile(loaded, "Panic") == "None" && LoadedPage.Map == Key.F9, $"{pressed}");
+
+        var own = Own();
+        Loaded.Breaks = true;
+        LoadedPage.Fresh(own);
+        loaded = ModPages.Read(Made("SmmTestLoadedBreaks"), typeof(LoadedPage), backups) ?? loaded;
+        Loaded.Breaks = false;
+        Check("Level 3: where no new object can be made, its settings aren't reset, and the author is told", !Of(loaded, "Config.Cap").Resets && Of(loaded, "Config.Said").Resets
+            && loaded.Problems.Count == 1 && loaded.Problems[0].StartsWith("Config: a new Loaded couldn't be made"), string.Join(" | ", loaded.Problems));
+
+        var button = ModPages.Read(Made("SmmTestSaveButton"), typeof(SaveButtonPage), backups);
+        Check("Level 3: a button that's called SaveSettings is only run when it's pressed", button is { Actions.Count: 1, Problems.Count: 0 } && ModPages.Set(button, button.Settings[0], true) && SaveButtonPage.Runs == 0);
+        var late = ModPages.Read(Made("SmmTestLateBad"), typeof(LateBadPage), backups);
+        string[] lateExpected = ["SaveSettings: never called; it has to be static void SaveSettings()", "SettingsSaved: never called; did you mean SaveSettings?",
+            "Lost: Choices names Nowhere, which has to be a static method that takes nothing and returns IEnumerable<(string Value, string Label, string Group)>",
+            "Number: Choices is for a string or a HashSet<string>, so it's left out", "Both: Choices is left out, because it has [AllowedValues]", "Over: its own default (300) isn't a value it takes"];
+        Check("Level 3: slips with saving and lists are said", late?.Problems.Order().SequenceEqual(lateExpected.Order()) == true && late.Settings.Count == 5, string.Join(" | ", late?.Problems ?? []));
+
+        // Co-op: the game lets players with and without us play together only while this holds.
+        Check("Co-op: only who wants it needs it: the manifest says so, and nothing of ours is in the game's data or its messages",
+            ModManager.Mods.FirstOrDefault(m => m.manifest?.id == ModEntry.ModId) is { manifest.affectsGameplay: false }
+            && !typeof(ModEntry).Assembly.GetTypes().Any(t => t.IsSubclassOf(typeof(MegaCrit.Sts2.Core.Models.AbstractModel)) || t.GetInterfaces().Any(i => i.Namespace?.StartsWith("MegaCrit.Sts2.Core.Multiplayer") == true)));
 
         // Its slips.
         var bad = ModPages.Read(Made("SmmTestThreeBad"), typeof(ThreeBadPage), backups);
@@ -208,6 +318,27 @@ static partial class SelfTest
             }
             else
                 Results.Add("FAIL Mod settings: no box for a colour");
+            ControlPanel.Close();
+
+            LoadedPage.Fresh(Own());
+            File.Delete(Path.Combine(loadedMod.path, "SmmTestLoaded.settings.json"));
+            File.Delete(Path.Combine(backups, "SmmTestLoaded.settings.json"));
+            loaded = ModPages.Read(loadedMod, typeof(LoadedPage), backups) ?? loaded;
+            ControlPanel.ShowSettings(screen, loaded);
+            await Wait(menu, 0.3);
+            await Capture(menu, outDir, "77-level-three-kept");
+            string Picks() => string.Join(", ", Dialog()?.FindChild("Wave", owned: false)?.GetNodeOrNull("Choices")?.GetChildren().OfType<Button>().Select(b => b.Text) ?? []);
+            Check("Mod settings: a string's choices are the mod's list, and what it has now where that isn't in it", Picks() == "ONE, TWO, \u2713 gone" && LoadedPage.Wave == "gone", Picks());
+            Check("Mod settings: a number outside its slider is shown as it is", Get<Label>("Config_Cap", "Slider/Number")?.Text == "300" && LoadedPage.Mine.Cap == 300);
+            if (Get<BaseButton>("Wave", "Choices/Choice_two") is { } two)
+                Click(two);
+            await Wait(menu, 0.2);
+            Check("Mod settings: one picked is set, and what wasn't in the list is gone from it", LoadedPage.Wave == "two" && Picks() == "ONE, \u2713 TWO", Picks());
+            LoadedPage.Files = ["two", "three"];
+            ControlPanel.ShowSettings(screen, loaded);
+            await Wait(menu, 0.2);
+            Check("Mod settings: the list is asked for again when it's opened", Picks() == "\u2713 TWO, THREE", Picks());
+            Check("Mod settings: only a key that can be none has Clear", Get<Button>("Panic", "KeyRow/Key")?.Text == "None" && Get<Button>("Panic", "KeyRow/ClearKey") is { Disabled: true } && Get<Button>("Map", "Key") != null);
         }
         finally
         {

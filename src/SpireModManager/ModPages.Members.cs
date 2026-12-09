@@ -55,6 +55,7 @@ static partial class ModPages
     {
         readonly Func<object?> _get;
         readonly Action<object?> _set;
+        readonly MemberInfo? _member;
         readonly Type? _page;
         readonly string _owner; // whose it is, for the log
         readonly Func<string?>? _blocked;
@@ -67,9 +68,9 @@ static partial class ModPages
         public string SavedAs { get; }
         // False with [JsonIgnore]: the mod keeps the value itself.
         public bool Stored { get; }
-        public object? Default { get; init; }
-        // Reset leaves a value the mod keeps itself alone, unless it says the default.
-        public bool Resets { get; init; }
+        public object? Default { get; set; }
+        // Reset leaves a value the mod keeps itself alone, unless it says the default or a new object has one (DefaultFrom).
+        public bool Resets { get; set; }
         public string Label { get; init; }
         public string? About { get; init; }
         public string? Heading { get; init; }
@@ -80,6 +81,10 @@ static partial class ModPages
         // The values to pick from: an enum's, or [AllowedValues]; null for any.
         public IReadOnlyList<object>? Choices { get; init; }
         public bool IsChecklist => Type == typeof(HashSet<string>);
+        // One of the mod's list as it is now (Options), for a string.
+        public bool IsPick => Type == typeof(string) && _options != null;
+        // A key nobody has to have set: its default is none.
+        public bool CanBeNone { get; private set; }
         // What it was once the saved settings were applied: what a mod that reads it at startup has.
         public object? AtLaunch { get; set; }
 
@@ -105,7 +110,7 @@ static partial class ModPages
         // is left out (Read). Attributes that make no sense are left out and said (problem).
         public Setting(MemberInfo member, Action<string> problem, Source? source = null)
         {
-            (Key, _page, _owner) = (source == null ? member.Name : $"{source.Name}.{member.Name}", member.DeclaringType, member.DeclaringType?.Assembly.GetName().Name ?? "");
+            (_member, Key, _page, _owner) = (member, source == null ? member.Name : $"{source.Name}.{member.Name}", member.DeclaringType, member.DeclaringType?.Assembly.GetName().Name ?? "");
             (Type, _get, _set) = member switch
             {
                 FieldInfo field => (field.FieldType, () => field.GetValue(source?.Target()), value => field.SetValue(source?.Target(), value)),
@@ -142,17 +147,38 @@ static partial class ModPages
                 if (extras.Get<string>("Check") is { } check && (_check = Method(check, typeof(string), [Type])) == null)
                     problem($"{Key}: Check names {check}, which has to be a static method: string? {check}(HashSet<string> next)");
             }
+            else if (extras.Get<string>("Choices") is { } choices)
+            {
+                if (Type != typeof(string))
+                    problem($"{Key}: Choices is for a string or a HashSet<string>, so it's left out");
+                else if (Choices != null)
+                    problem($"{Key}: Choices is left out, because it has [AllowedValues]");
+                else if ((_options = Method(choices, typeof(IEnumerable<(string, string, string)>), [])) == null)
+                    problem($"{Key}: Choices names {choices}, which has to be a static method that takes nothing and returns IEnumerable<(string Value, string Label, string Group)>");
+            }
 
             (Default, Resets) = (initial, Stored);
-            if (member.GetCustomAttribute<DefaultValueAttribute>() is { } given)
+            var given = member.GetCustomAttribute<DefaultValueAttribute>();
+            CanBeNone = initial is Godot.Key.None || given?.Value is Godot.Key.None;
+            if (given != null)
             {
                 if (As(given.Value) is { } value && Fit(value) is { } fits)
                     (Default, Resets) = (fits, true);
                 else
                     problem($"{Key}: [DefaultValue({given.Value ?? "null"})] isn't a value it takes, so it's left out");
             }
-            if (initial != null && !Same(Fit(initial), initial))
+            // One the mod keeps is the player's own, from the mod's file.
+            if (Stored && initial != null && !Same(Fit(initial), initial))
                 problem($"{Key}: its own default ({initial}) isn't a value it takes");
+        }
+
+        // Takes the default from an object of its class as the mod makes one, where it's a value it takes.
+        public void DefaultFrom(object made)
+        {
+            var value = Copy(_member is FieldInfo field ? field.GetValue(made) : (_member as PropertyInfo)?.GetValue(made));
+            CanBeNone |= value is Godot.Key.None;
+            if (Fit(value) is { } fits)
+                (Default, Resets) = (fits, true);
         }
 
         MethodInfo? Method(string? name, Type returns, Type[] takes) => name != null && _page is { } page && Hook(page, name, takes) is { } method
@@ -244,7 +270,7 @@ static partial class ModPages
         // Why it can't be changed now, or null.
         public string? Blocked() => _blocked?.Invoke();
 
-        // What a checklist has to tick, as the mod has it now.
+        // What a checklist has to tick, or a string to pick from, as the mod has it now.
         public IReadOnlyList<Option> Options() => Try("Choices", () => (_options?.Invoke(null, null) as IEnumerable<(string Value, string Label, string Group)>)?
             .Where(o => o.Value != null).Select(o => new Option(o.Value, o.Label ?? o.Value, o.Group ?? "")).ToList(), null) ?? [];
 
@@ -274,7 +300,7 @@ static partial class ModPages
             if (IsChecklist)
                 return new HashSet<string>(((HashSet<string>)value).Where(v => v != null), StringComparer.Ordinal); // one no option has is kept: from another mod, or another version
             if (Type == typeof(Key))
-                return AnyKeys || Enum.IsDefined((Key)value) && (Key)value != Godot.Key.None ? value : null;
+                return AnyKeys || ((Key)value == Godot.Key.None ? CanBeNone : Enum.IsDefined((Key)value)) ? value : null;
             if (!Number(Type))
                 return value;
             var number = Convert.ToDouble(value, Invariant);
