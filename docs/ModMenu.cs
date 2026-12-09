@@ -1,12 +1,13 @@
-// ModMenu.cs, level 2. Optional: copy this file into your mod as it is if your ModMenuPage needs any of it.
+// ModMenu.cs, level 3. Optional: copy this file into your mod as it is if your ModMenuPage needs any of it.
 // SSMM (Slay the Spire Mod Menu) reads these attributes by name, so your mod doesn't reference SSMM and runs the same
 // without it. Keep the namespace and the names.
 // Guide: https://github.com/JackOtsig/ssmm/blob/main/docs/MOD-PAGES.md
 #nullable enable
 namespace ModMenu
 {
-    /// <summary>Extras for a setting: a public static property of your ModMenuPage class.</summary>
-    [System.AttributeUsage(System.AttributeTargets.Property)]
+    /// <summary>Extras for a setting: a public static property of your ModMenuPage class, or a public field or
+    /// property of a class named with [SettingsIn].</summary>
+    [System.AttributeUsage(System.AttributeTargets.Property | System.AttributeTargets.Field)]
     internal sealed class SettingAttribute : System.Attribute
     {
         /// <summary>How far a [Range] slider moves at a time, counted from its minimum. Without it, 1 for an int and a
@@ -19,18 +20,26 @@ namespace ModMenu
         /// <summary>In co-op the host's value is used. SSMM tells the player; sending the value is your mod's job.</summary>
         public bool HostDecides { get; set; }
 
-        /// <summary>nameof a static method on the page, <c>string? Name()</c>. While it returns text, the setting can't be
-        /// changed and the text is shown as the reason.</summary>
+        /// <summary>nameof a static method in the same class, <c>string? Name()</c>. While it returns text, the setting
+        /// can't be changed and the text is shown as the reason.</summary>
         public string? BlockedBy { get; set; }
 
-        /// <summary>For a HashSet&lt;string&gt;, which is shown as a checklist: nameof a static method on the page that
-        /// returns what there is to tick, <c>IEnumerable&lt;(string Value, string Label, string Group)&gt; Name()</c>.
+        /// <summary>For a HashSet&lt;string&gt;, which is shown as a checklist: nameof a static method in the same class
+        /// that returns what there is to tick, <c>IEnumerable&lt;(string Value, string Label, string Group)&gt; Name()</c>.
         /// Group is the heading it's under, with " / " between a heading and one below it, or "".</summary>
         public string? Choices { get; set; }
 
-        /// <summary>For a checklist: nameof a static method on the page, <c>string? Name(HashSet&lt;string&gt; next)</c>.
+        /// <summary>For a checklist: nameof a static method in the same class, <c>string? Name(HashSet&lt;string&gt; next)</c>.
         /// When it returns text, the change is refused and the text is shown as the reason.</summary>
         public string? Check { get; set; }
+    }
+
+    /// <summary>Level 3. On a public static property of your ModMenuPage class that returns typeof(a class of yours) or
+    /// one of your objects: every public field and property in it is a setting. With [JsonIgnore] next to it, your mod
+    /// keeps the values and SSMM saves none of them.</summary>
+    [System.AttributeUsage(System.AttributeTargets.Property)]
+    internal sealed class SettingsInAttribute : System.Attribute
+    {
     }
 
     /// <summary>Extras for an action: a public static method of your ModMenuPage class with a [DisplayName].</summary>

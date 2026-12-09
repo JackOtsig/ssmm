@@ -9,7 +9,7 @@ namespace SpireModManager;
 // what's wrong with a setting's own attributes.
 static class PageCheck
 {
-    const BindingFlags Anything = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+    public const BindingFlags Anything = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
     // Names close to a hook's that do nothing.
     static readonly Dictionary<string, string> NearMisses = new(StringComparer.OrdinalIgnoreCase)
@@ -30,7 +30,8 @@ static class PageCheck
         if (page.GetProperty(ModPages.LevelSlot, Anything) is { } slot && !(slot.PropertyType == typeof(int) && slot.SetMethod is { IsStatic: true, IsPublic: false }))
             yield return $"{slot.Name}: it has to be static int {slot.Name} {{ get; private set; }}";
 
-        foreach (var property in page.GetProperties(Anything).Where(p => p.Name != ModPages.LevelSlot))
+        // What [SettingsIn] points at is checked as it's read.
+        foreach (var property in page.GetProperties(Anything).Where(p => p.Name != ModPages.LevelSlot && !new ModPages.Extras(p, ModPages.Extras.SettingsIn).Given))
             if (Meant(property) && ModPages.WhyNotSetting(property) is { } why)
                 yield return $"{property.Name}: not a setting, because {why}";
 
@@ -58,7 +59,7 @@ static class PageCheck
     static readonly HashSet<Type> Returns = [typeof(void), typeof(string), typeof(Task), typeof(Task<string>), typeof(ValueTask), typeof(ValueTask<string>)];
 
     // It has an attribute only a setting would.
-    static bool Meant(PropertyInfo property) => property.IsDefined(typeof(DisplayNameAttribute)) || property.IsDefined(typeof(RangeAttribute))
-        || property.IsDefined(typeof(AllowedValuesAttribute)) || property.IsDefined(typeof(CategoryAttribute))
-        || new ModPages.Extras(property, ModPages.Extras.Setting).Given;
+    public static bool Meant(MemberInfo member) => member.IsDefined(typeof(DisplayNameAttribute)) || member.IsDefined(typeof(RangeAttribute))
+        || member.IsDefined(typeof(AllowedValuesAttribute)) || member.IsDefined(typeof(CategoryAttribute))
+        || new ModPages.Extras(member, ModPages.Extras.Setting).Given;
 }

@@ -17,6 +17,7 @@ namespace SmmTest.BaseLib.Config
         public static object? Get(string modId) => ModConfigs.GetValueOrDefault(modId);
         public static List<object> GetAll() => [.. ModConfigs.Values];
         public static void Register(string key, TestConfig config) => ModConfigs[key] = config;
+        public static void TestAdd(string key, object config) => ModConfigs[key] = config;
         public static void Clear() => ModConfigs.Clear();
     }
 

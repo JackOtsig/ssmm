@@ -11,8 +11,8 @@ using MegaCrit.Sts2.Core.Modding;
 namespace SpireModManager;
 
 // What a mod offers here, read from a static class of its own named ModMenuPage (docs/MOD-PAGES.md). Nothing to
-// reference or register: its public properties are settings, its public methods with a [DisplayName] are
-// the Control Panel's actions, described with .NET's own attributes.
+// reference or register: its public properties are settings, or point at the class the settings are in, and its public
+// methods with a [DisplayName] are the Control Panel's actions, described with .NET's own attributes.
 //
 // Settings are saved in the mod's own folder, as <mod id>.settings.json, with a copy in our data folder: Steam deletes
 // the mod's folder when it's unsubscribed or downloaded afresh.
@@ -22,7 +22,7 @@ static partial class ModPages
 
     // The level of the contract (docs/MOD-PAGES.md) this SSMM speaks, given to a page that has a place for it. Pages of
     // every level up to it work as they did then: what's added has to be something an older SSMM passes over.
-    public const int Level = 2;
+    public const int Level = 3;
     public const string LevelSlot = "MenuApi";
 
     // What came of a change: made and saved; a value the setting doesn't take; made, but it only lasts until the game
@@ -44,6 +44,8 @@ static partial class ModPages
         public IReadOnlyList<ModAction> Actions => actions;
         public string File { get; } = Path.Combine(mod?.path ?? "", $"{mod?.manifest?.id}.settings.json");
         public string Backup => backup;
+        // The file with our name in the mod's folder is the mod's own: never written.
+        public bool Foreign { get; set; }
         // The saved values, with those of settings this version of the mod doesn't have.
         public JsonObject Saved { get; set; } = [];
         // What else the file has at its top, kept as it is.
@@ -88,8 +90,17 @@ static partial class ModPages
     }
 
     static readonly System.Globalization.CultureInfo Invariant = System.Globalization.CultureInfo.InvariantCulture;
-    static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+    static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter(), new ColorCode() } };
     static readonly List<Page> Pages = [];
+
+    // A colour as "#rrggbbaa".
+    sealed class ColorCode : JsonConverter<Godot.Color>
+    {
+        public override Godot.Color Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            reader.TokenType == JsonTokenType.String && reader.GetString() is { } code && Godot.Color.HtmlIsValid(code) ? Godot.Color.FromHtml(code) : throw new JsonException("not a colour");
+
+        public override void Write(Utf8JsonWriter writer, Godot.Color value, JsonSerializerOptions options) => writer.WriteStringValue("#" + value.ToHtml());
+    }
 
     public static IReadOnlyList<Page> All => Pages;
     public static Page? For(Mod mod) => Pages.FirstOrDefault(p => p.Mod == mod);
@@ -126,20 +137,32 @@ static partial class ModPages
         var problems = PageCheck.Of(type, all ?? [type]).ToList();
         var settings = new List<Setting>();
         TellLevel(type);
-        // In the order they're written in the class.
-        foreach (var property in type.GetProperties(Members).Where(p => p.Name != LevelSlot && WhyNotSetting(p) == null).OrderBy(p => p.MetadataToken))
+        bool Add(MemberInfo member, Source? source)
+        {
             try
             {
-                var setting = new Setting(property, problems.Add);
+                var setting = new Setting(member, problems.Add, source);
                 if (setting.Stored && settings.FirstOrDefault(s => s.Stored && s.SavedAs == setting.SavedAs) is { } other)
                     problems.Add($"{setting.Key}: saved as {setting.SavedAs}, as {other.Key} is, so it's left out");
                 else
                     settings.Add(setting);
+                return true;
             }
             catch (Exception e)
             {
-                problems.Add($"{property.Name}: it can't be read, so it's left out ({Cause(e).Message})");
+                problems.Add($"{(source == null ? "" : source.Name + ".")}{member.Name}: it can't be read, so it's left out ({Cause(e).Message})");
+                return false;
             }
+        }
+        // In the order they're written in the class.
+        foreach (var property in type.GetProperties(PageCheck.Anything).Where(p => p.Name != LevelSlot).OrderBy(p => p.MetadataToken))
+            if (new Extras(property, Extras.SettingsIn).Given)
+            {
+                if (SourceAt(property, problems.Add) is { } source)
+                    Expand(source, member => Add(member, source), problems.Add);
+            }
+            else if (WhyNotSetting(property) == null)
+                Add(property, null);
         var actions = type.GetMethods(Members).Where(m => m.IsDefined(typeof(DisplayNameAttribute)) && WhyNotAction(m) == null)
             .OrderBy(m => m.MetadataToken).Select(m => new ModAction(m, problems.Add)).ToList();
         foreach (var problem in problems)
@@ -149,13 +172,90 @@ static partial class ModPages
         var page = new Page(mod, type, settings, actions, Path.Combine(backups, $"{mod.manifest?.id}.settings.json")) { Problems = problems };
         if (settings.Count > 0)
         {
-            Restore(page);
+            if (settings.Any(s => s.Stored))
+                Restore(page);
+            if (page.Foreign)
+            {
+                problems.Add($"{Path.GetFileName(page.File)} in the mod's folder isn't SSMM's (no \"settings\" in it), so it's left alone and this mod's settings are kept only in SSMM's own folder; rename that file or mark the settings [JsonIgnore]");
+                Log.Warn($"[{ModEntry.ModId}] {mod.manifest?.id} {ClassName}: {problems[^1]}");
+            }
             foreach (var setting in settings)
                 setting.AtLaunch = Copy(setting.Value);
             page.Tell();
         }
         return page;
     }
+
+    // What a page's [SettingsIn] property points at, or null, having said why.
+    static Source? SourceAt(PropertyInfo property, Action<string> problem)
+    {
+        var type = property.PropertyType;
+        string? why = null;
+        if (property.GetMethod is not { IsPublic: true, IsStatic: true } || property.GetIndexParameters().Length > 0)
+            why = "[SettingsIn] has to be on a public static property with a get";
+        else if (type != typeof(Type) && (type.IsValueType || type == typeof(string) || type == typeof(HashSet<string>)))
+            why = "[SettingsIn] is for a property that returns typeof(a class) or one of your objects; for one setting use [Setting]";
+        else
+            try
+            {
+                if (property.GetValue(null) is { } found)
+                    return type == typeof(Type) ? new(property, (Type)found, isObject: false) : new(property, found.GetType(), isObject: true);
+                why = "it returned nothing when the game started, so its settings are left out";
+            }
+            catch (Exception e)
+            {
+                why = $"it can't be read, so its settings are left out ({Cause(e).Message})";
+            }
+        problem($"{property.Name}: {why}");
+        return null;
+    }
+
+    // A source's fields and properties: each that's a setting is added (add: whether it could be read), and the author is
+    // told of those left out that look meant, or that only their type keeps out.
+    static void Expand(Source source, Func<MemberInfo, bool> add, Action<string> problem)
+    {
+        var owner = source.Owner;
+        var members = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly | (source.IsObject ? BindingFlags.Instance : BindingFlags.Static);
+        // In the order they're written: a { get; set; } property is where its hidden field is. One with code of its own has
+        // no place among the fields, so it comes after them.
+        (int, int) Place(MemberInfo member) => member is FieldInfo ? (0, member.MetadataToken)
+            : owner.GetField($"<{member.Name}>k__BackingField", members) is { } hidden ? (0, hidden.MetadataToken) : (1, member.MetadataToken);
+        var all = owner.GetFields(members).Where(f => !f.Name.StartsWith('<')).Concat<MemberInfo>(owner.GetProperties(members))
+            .Where(m => m.GetCustomAttribute<BrowsableAttribute>() is not { Browsable: false }).OrderBy(Place).ToList();
+        var any = false;
+        var unshown = new List<string>();
+        foreach (var member in all)
+        {
+            var type = TypeOf(member);
+            var given = new Extras(member, Extras.Setting);
+            var why = member switch
+            {
+                FieldInfo { IsPublic: false } => "it isn't public",
+                FieldInfo { IsInitOnly: true } or FieldInfo { IsLiteral: true } => "a const or readonly can't be changed",
+                PropertyInfo and not PropertyInfo { GetMethod.IsPublic: true, SetMethod.IsPublic: true } => "it needs a public get and a public set",
+                PropertyInfo property when property.GetIndexParameters().Length > 0 => "it takes an index",
+                _ => type == typeof(HashSet<string>) && given.Given && given.Get<string>("Choices") == null ? NoChoices : null,
+            };
+            if (why != null)
+            {
+                if (PageCheck.Meant(member))
+                    problem($"{source.Name}.{member.Name}: not a setting, because {why}");
+            }
+            else if (Simple(type) || type == typeof(HashSet<string>) && given.Given)
+                any |= add(member);
+            else
+                unshown.Add($"{member.Name} ({type.Name})");
+        }
+        if (unshown.Count > 0)
+            problem($"{source.Name}: left out, because SSMM can't show their type: {string.Join(", ", unshown)}");
+        if (any)
+            return;
+        var inside = all.Where(m => m is FieldInfo { IsAssembly: true, IsInitOnly: false, IsLiteral: false } or PropertyInfo { GetMethod.IsAssembly: true } && Simple(TypeOf(m))).Select(m => m.Name).ToList();
+        problem($"{source.Name}: nothing in {owner.Name} is a setting; its fields and properties have to be public, and not const or readonly"
+            + (inside.Count > 0 ? $" (internal: {string.Join(", ", inside)})" : ""));
+    }
+
+    static Type TypeOf(MemberInfo member) => member is FieldInfo field ? field.FieldType : ((PropertyInfo)member).PropertyType;
 
     // Before anything else of the page's is used: its getters and setters may ask.
     static void TellLevel(Type type)
@@ -172,15 +272,21 @@ static partial class ModPages
     }
 
     const BindingFlags Members = BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly;
+    const string NoChoices = "a HashSet<string> needs [Setting(Choices = nameof(...))]";
+
+    // A type one value of is a setting.
+    static bool Simple(Type type) => type == typeof(bool) || type == typeof(string) || type.IsEnum || Number(type) || type == typeof(Godot.Color);
 
     // Why a property isn't a setting, or null if it is one.
     public static string? WhyNotSetting(PropertyInfo property) =>
-        property.GetMethod is not { IsStatic: true } ? "it has to be static, with a get"
+        property.PropertyType.IsClass && !Simple(property.PropertyType) && property.PropertyType != typeof(HashSet<string>) && new Extras(property, Extras.Setting).Given
+            ? $"its type, {property.PropertyType.Name}, isn't one SSMM can show; for a class of settings use [SettingsIn]"
+        : property.GetMethod is not { IsStatic: true } ? "it has to be static, with a get"
         : property is not { GetMethod.IsPublic: true, SetMethod.IsPublic: true } ? "it needs a public get and a public set"
         : property.GetIndexParameters().Length > 0 ? "it takes an index"
-        : property.PropertyType == typeof(bool) || property.PropertyType == typeof(string) || property.PropertyType.IsEnum || Number(property.PropertyType) ? null
+        : Simple(property.PropertyType) ? null
         : property.PropertyType != typeof(HashSet<string>) ? $"its type, {property.PropertyType.Name}, isn't one SSMM can show"
-        : new Extras(property, Extras.Setting).Get<string>("Choices") == null ? "a HashSet<string> needs [Setting(Choices = nameof(...))]" : null;
+        : new Extras(property, Extras.Setting).Get<string>("Choices") == null ? NoChoices : null;
 
     // Why a method with a [DisplayName] isn't an action, or null if it is one.
     public static string? WhyNotAction(MethodInfo method) =>
@@ -246,6 +352,11 @@ static partial class ModPages
             try
             {
                 var root = JsonNode.Parse(File.ReadAllText(file)) as JsonObject ?? throw new JsonException("it isn't an object");
+                if (file == page.File && root.Count > 0 && !root.ContainsKey("settings") && !root.ContainsKey("format"))
+                {
+                    page.Foreign = true;
+                    continue;
+                }
                 var settings = root["settings"] as JsonObject ?? throw new JsonException("no \"settings\" in it");
                 _ = settings.Count; // reads its keys now: one written twice throws here, not later
                 (page.Saved, page.Others) = (settings, [.. root.Where(m => m.Key != "settings")]);
@@ -306,7 +417,7 @@ static partial class ModPages
             root[name] = value?.DeepClone();
         var text = root.ToJsonString(Json);
         var saved = false;
-        foreach (var file in new[] { page.File, page.Backup })
+        foreach (var file in page.Foreign ? new[] { page.Backup } : [page.File, page.Backup])
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(file) ?? ".");
@@ -327,6 +438,11 @@ static partial class ModPages
 
     static MethodInfo? Hook(Type type, string name, params Type[] takes) =>
         type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, takes);
+
+    // "extraPotionSlots" and "extra_potion_slots" as "Extra Potion Slots", for one in a source. The page's own keep Spaced:
+    // mods translate those labels by their text.
+    static string InWords(string name) =>
+        string.Join(" ", Spaced(name.Replace('_', ' ')).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w[1..])) is { Length: > 0 } words ? words : name;
 
     // "SkipIntro" as "Skip Intro", for a property without a [DisplayName].
     static string Spaced(string name) => System.Text.RegularExpressions.Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", " ");

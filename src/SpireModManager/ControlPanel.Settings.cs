@@ -118,7 +118,7 @@ static partial class ControlPanel
 
     static Control SettingRow(Node owner, ModPages.Page page, ModPages.Setting setting, Action<object?> set, List<Action> refresh, Action again)
     {
-        var row = Row(setting.Key);
+        var row = Row(setting.Key.Replace('.', '_')); // a node's name can't have a dot
         var label = Labelled(page, setting.Label, setting.About);
         var notes = Named(Words("", 16, Dim), "Notes");
         var why = Named(Words("", 16, Waits), "Why");

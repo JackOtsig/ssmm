@@ -19,7 +19,7 @@ static partial class ModPages
     {
         readonly CustomAttributeData? _data = member.GetCustomAttributesData().FirstOrDefault(a => a.AttributeType.FullName == attribute);
 
-        public const string Setting = "ModMenu.SettingAttribute", Action = "ModMenu.ActionAttribute";
+        public const string Setting = "ModMenu.SettingAttribute", Action = "ModMenu.ActionAttribute", SettingsIn = "ModMenu.SettingsInAttribute";
 
         public bool Given => _data != null;
 
@@ -31,6 +31,25 @@ static partial class ModPages
 
     // One thing to tick in a checklist. Group: its heading, " / " between a heading and one under it.
     public sealed record Option(string Value, string Label, string Group);
+
+    // A class or an object of the mod's that its page points at with [SettingsIn]: its public fields and properties are
+    // settings. at: the page's property.
+    public sealed class Source(PropertyInfo at, Type owner, bool isObject)
+    {
+        public string Name => at.Name;
+        public string SavedAs => NameSaved(at);
+        public bool Stored => !Ignored(at);
+        public string? Heading => at.GetCustomAttribute<CategoryAttribute>()?.Category;
+        public Type Owner => owner;
+        public bool IsObject => isObject;
+
+        // The object as the mod has it now (it can put in another), or null for a class's statics.
+        public object? Target() => !isObject ? null : at.GetValue(null) is { } now && owner.IsInstanceOfType(now) ? now
+            : throw new InvalidOperationException($"{at.Name} returned nothing");
+    }
+
+    static bool Ignored(MemberInfo member) => member.GetCustomAttribute<JsonIgnoreAttribute>() is { Condition: JsonIgnoreCondition.Always };
+    static string NameSaved(MemberInfo member) => member.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name is { Length: > 0 } saved ? saved : member.Name;
 
     public sealed class Setting
     {
@@ -82,19 +101,24 @@ static partial class ModPages
             (Key, Type, SavedAs, Label, _owner, _get, _set) = (key, type, key, Spaced(key), owner, get, set);
         }
 
-        // Throws what the mod's getter does: such a setting is left out (Read). Attributes that make no sense are left
-        // out and said (problem).
-        public Setting(PropertyInfo member, Action<string> problem)
+        // A property of the page's, or a field or property of a source's. Throws what the mod's getter does: such a setting
+        // is left out (Read). Attributes that make no sense are left out and said (problem).
+        public Setting(MemberInfo member, Action<string> problem, Source? source = null)
         {
-            (Key, Type, _page, _owner) = (member.Name, member.PropertyType, member.DeclaringType, member.DeclaringType?.Assembly.GetName().Name ?? "");
-            (_get, _set) = (() => member.GetValue(null), value => member.SetValue(null, value));
+            (Key, _page, _owner) = (source == null ? member.Name : $"{source.Name}.{member.Name}", member.DeclaringType, member.DeclaringType?.Assembly.GetName().Name ?? "");
+            (Type, _get, _set) = member switch
+            {
+                FieldInfo field => (field.FieldType, () => field.GetValue(source?.Target()), value => field.SetValue(source?.Target(), value)),
+                PropertyInfo property => (property.PropertyType, (Func<object?>)(() => property.GetValue(source?.Target())), (Action<object?>)(value => property.SetValue(source?.Target(), value))),
+                _ => throw new ArgumentException("neither a field nor a property", nameof(member)),
+            };
             var initial = Copy(_get());
             var extras = new Extras(member, Extras.Setting);
-            SavedAs = member.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name is { Length: > 0 } saved ? saved : member.Name;
-            Stored = member.GetCustomAttribute<JsonIgnoreAttribute>() is not { Condition: JsonIgnoreCondition.Always };
-            Label = member.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName is { Length: > 0 } name ? name : Spaced(member.Name);
+            SavedAs = source == null ? NameSaved(member) : $"{source.SavedAs}.{NameSaved(member)}";
+            Stored = !Ignored(member) && source is not { Stored: false };
+            Label = member.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName is { Length: > 0 } name ? name : source == null ? Spaced(member.Name) : InWords(member.Name);
             About = member.GetCustomAttribute<DescriptionAttribute>()?.Description;
-            Heading = member.GetCustomAttribute<CategoryAttribute>()?.Category;
+            Heading = member.GetCustomAttribute<CategoryAttribute>()?.Category ?? source?.Heading;
             Range = member.GetCustomAttribute<RangeAttribute>() is { } range ? Ends(range, problem) : null;
             Choices = Type == typeof(Key) ? null : Type.IsEnum ? [.. Enum.GetValues(Type).Cast<object>()]
                 : member.GetCustomAttribute<AllowedValuesAttribute>() is { } allowed ? Allowed(allowed, problem) : null;
@@ -142,6 +166,8 @@ static partial class ModPages
             {
                 if (value == null || value.GetType() == Type)
                     return value;
+                if (Type == typeof(Color))
+                    return value is string code && Color.HtmlIsValid(code) ? Color.FromHtml(code) : null;
                 if (Type.IsEnum || IsChecklist)
                     return null;
                 var converted = Convert.ChangeType(value, Type, Invariant);
