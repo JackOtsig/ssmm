@@ -245,7 +245,7 @@ static partial class ControlPanel
         else
             Places.Clear();
         PanelFocus.Opening(owner.GetViewport(), first: !IsOpen);
-        if (Modal.Open(owner, Name, Width, 14) is not { } column || Dialog() is not { } dialog)
+        if (Modal.Open(owner, Name, Width, 14, page: true) is not { } column || Dialog() is not { } dialog)
             return null;
         _back = back;
         dialog.SetMeta(ViewMeta, view);
