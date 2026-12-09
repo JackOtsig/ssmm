@@ -3,7 +3,7 @@
 What changed in each Workshop release, for players. Each version's first line is its Workshop change note
 (`changeNote` in `workshop/workshop.json`), word for word.
 
-## SSMM 0.3.0 (2026-12-08)
+## SSMM 0.3.0 (2026-12-09)
 
 - settings made with BaseLib, ModConfig, JmcModLib and KitLib show up in the Control Panel and in the mod's Settings
   button, on the modding page and during a run
