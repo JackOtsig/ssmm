@@ -52,11 +52,6 @@
     <Compile Include="..\..\docs\ModMenu.cs" Link="ModMenu.cs" />
   </ItemGroup>
 
-  <!-- The shared mod UI style (namespace Sts2Ui), compiled in from the visuals repo until it's vendored here. -->
-  <ItemGroup>
-    <Compile Include="E:\dev\sts2-mods-visuals\src\Shared\Ui.cs" Link="Sts2Ui.cs" />
-  </ItemGroup>
-
   <ItemGroup>
     <!-- Build time only: checks the public surface against the PublicAPI files; nothing of it ships. -->
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" PrivateAssets="all" />
