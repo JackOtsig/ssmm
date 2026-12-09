@@ -1,4 +1,5 @@
 using Godot;
+using Sts2Ui;
 
 namespace SpireModManager;
 
@@ -19,7 +20,7 @@ static partial class ControlPanel
             OpenGroups.Clear();
             ShowChecklist(owner, page, setting, again);
         }, "ListButton");
-        button.CustomMinimumSize = new Vector2(160, 32);
+        button.CustomMinimumSize = new Vector2(160, 0);
         return (button, allowed =>
         {
             button.Text = Count(options, setting.Ticked);
@@ -40,10 +41,10 @@ static partial class ControlPanel
             return;
         frame.Rows.AddThemeConstantOverride("separation", 4);
         var options = setting.Options();
-        var total = Named(Words("", 17, Dim), "Total");
+        var total = Named(Words("", Small), "Total");
         frame.Column.AddChild(total);
         frame.Column.MoveChild(total, 1);
-        var problem = Named(Words("", 17, Failed), "NotSaved");
+        var problem = Named(Words("", Small, Failed), "NotSaved");
         frame.Column.AddChild(problem);
         frame.Column.MoveChild(problem, frame.Buttons.GetIndex());
 
@@ -75,10 +76,6 @@ static partial class ControlPanel
         {
             var box = new CheckBox { Text = option.Label, FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
             box.SetMeta(ValueMeta, option.Value);
-            Lettering(box, 18, Modal.Cream);
-            foreach (var state in new[] { "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_focus_color" })
-                box.AddThemeColorOverride(state, Modal.Cream);
-            box.AddThemeIconOverride("unchecked", EmptyBox.Value); // the game's is dark on our dark panel
             box.Toggled += on => Put([option.Value], on);
             boxes.Add((box, option.Value));
             return box;
@@ -96,7 +93,7 @@ static partial class ControlPanel
             var (top, name) = cut < 0 ? ("", group.Key) : (group.Key[..cut], group.Key[(cut + 3)..]);
             Label? heading = null;
             if (top != above && top.Length > 0)
-                frame.Rows.AddChild(heading = Words(top, 20, Modal.Gold, bold: true));
+                frame.Rows.AddChild(heading = Heading(top));
             else if (top == above)
                 heading = groups.LastOrDefault().Above;
             above = top;
@@ -105,10 +102,9 @@ static partial class ControlPanel
             head.SetMeta(ValueMeta, group.Key);
             var list = new VBoxContainer { Name = "Options" };
             list.AddThemeConstantOverride("separation", 0);
-            var fold = Menus.SmallButton("", () => { }, name: "FoldButton");
-            Menus.Flatten(fold);
+            // Words only: the theme's button lettering with no box (the theme has no flat button look).
+            var fold = new Button { Name = "FoldButton", Flat = true, FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
             (fold.Alignment, fold.SizeFlagsHorizontal) = (HorizontalAlignment.Left, Control.SizeFlags.ExpandFill);
-            fold.AddThemeFontSizeOverride("font_size", 19);
             head.AddChild(fold);
             head.AddChild(Button("SPIRE_MOD_MANAGER.CHECKLIST_ALL", () => Put(Found().Select(o => o.Value), true), "AllButton"));
             head.AddChild(Button("SPIRE_MOD_MANAGER.CHECKLIST_NONE", () => Put(Found().Select(o => o.Value), false), "NoneButton"));
@@ -148,7 +144,7 @@ static partial class ControlPanel
             refresh.Add(Show);
             groups.Add((head, heading, Show));
         }
-        var nothing = Words(Menus.Text("SPIRE_MOD_MANAGER.FIND_NONE"), 18, Dim);
+        var nothing = Words(Menus.Text("SPIRE_MOD_MANAGER.FIND_NONE"), Small);
         nothing.Visible = false;
         frame.Rows.AddChild(nothing);
         Find(frame, text =>
@@ -163,21 +159,10 @@ static partial class ControlPanel
         });
         Look();
         Tell(problem, default);
-        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.BACK", back, "BackButton"));
-        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton"));
+        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.BACK", back, "BackButton", Kind.Cancel));
+        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton", Kind.Cancel));
         frame.Ready();
     }
-
-    static readonly Lazy<ImageTexture> EmptyBox = new(() =>
-    {
-        const int size = 16;
-        var image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
-        for (var x = 1; x < size - 1; x++)
-            for (var y = 1; y < size - 1; y++)
-                if (x is 1 or size - 2 || y is 1 or size - 2)
-                    image.SetPixel(x, y, new Color(Modal.Cream, 0.75f));
-        return ImageTexture.CreateFromImage(image);
-    });
 
     // On a checklist's box: its option; on a group's heading: the group.
     public const string ValueMeta = "spire_mod_manager_value";

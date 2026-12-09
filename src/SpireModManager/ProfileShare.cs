@@ -318,7 +318,7 @@ static class ProfileShare
             };
         }, "CopyButton");
         Spacer(buttons);
-        AddButton(buttons, "SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseShareButton");
+        AddButton(buttons, "SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseShareButton", Sts2Ui.Kind.Cancel);
         column.AddChild(buttons);
     }
 
@@ -432,7 +432,7 @@ static class ProfileShare
         Hover.Tip(subscribe, Menus.Text("SPIRE_MOD_MANAGER.SUBSCRIBE_TIP"));
         subscribe.Visible = false;
         Spacer(buttons);
-        AddButton(buttons, "SPIRE_MOD_MANAGER.CANCEL", () => Close(), "CancelImportButton");
+        AddButton(buttons, "SPIRE_MOD_MANAGER.CANCEL", () => Close(), "CancelImportButton", Sts2Ui.Kind.Cancel);
         AddButton(buttons, "SPIRE_MOD_MANAGER.CREATE_PROFILE", () =>
         {
             Update();
@@ -445,7 +445,7 @@ static class ProfileShare
             var name = Profiles.ImportName(file);
             Close();
             Profiles.Import(name, Profiles.PlanImport(ok.Mods, Replace), screen);
-        }, "CreateProfileButton");
+        }, "CreateProfileButton", Sts2Ui.Kind.Primary);
         column.AddChild(buttons);
         box.GrabFocus();
     }
@@ -678,11 +678,9 @@ static class ProfileShare
         return buttons;
     }
 
-    static Button AddButton(HBoxContainer buttons, string key, Action action, string name)
+    static Button AddButton(HBoxContainer buttons, string key, Action action, string name, Sts2Ui.Kind kind = Sts2Ui.Kind.Normal)
     {
-        var button = Menus.SmallButton(Menus.Text(key), action, name: name);
-        button.AddThemeFontSizeOverride("font_size", 18);
-        button.CustomMinimumSize = new Vector2(0, 34);
+        var button = Modal.Button(Menus.Text(key), action, kind, name);
         buttons.AddChild(button);
         return button;
     }

@@ -127,7 +127,7 @@ static class PanelFocus
             {
                 control.SetMeta(WiredMeta, true);
                 Mode(control, Directional);
-                if (control is not LineEdit)
+                if (control is Slider) // the dialog's theme rings focused buttons and boxes, not sliders
                     control.AddThemeStyleboxOverride("focus", Ring);
                 control.GuiInput += input => Take(control, input);
             }
@@ -137,10 +137,11 @@ static class PanelFocus
 
     static StyleBoxFlat MakeRing()
     {
-        var ring = new StyleBoxFlat { DrawCenter = false, BorderColor = Colors.White };
-        ring.SetBorderWidthAll(2);
-        ring.SetCornerRadiusAll(4);
-        ring.SetExpandMarginAll(3);
+        // As the theme's ring: gold, just outside the control.
+        var ring = new StyleBoxFlat { DrawCenter = false, BorderColor = Sts2Ui.Ui.Gold };
+        ring.SetBorderWidthAll(3);
+        ring.SetCornerRadiusAll(8);
+        ring.SetExpandMarginAll(5);
         return ring;
     }
 

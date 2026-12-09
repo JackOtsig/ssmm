@@ -43,10 +43,10 @@ static class MissingMods
         column.AddChild(scroll);
         var buttons = new HBoxContainer { Name = "Buttons", Alignment = BoxContainer.AlignmentMode.End };
         buttons.AddThemeConstantOverride("separation", 8);
-        var all = Menus.SmallButton("", () => Subscriptions.Subscribe(Ready(listed)), name: "SubscribeAllButton");
+        var all = Modal.Button("", () => Subscriptions.Subscribe(Ready(listed)), Sts2Ui.Kind.Primary, "SubscribeAllButton");
         Hover.Tip(all, Menus.Text("SPIRE_MOD_MANAGER.SUBSCRIBE_TIP"));
         buttons.AddChild(all);
-        buttons.AddChild(Menus.SmallButton(Menus.Text("SPIRE_MOD_MANAGER.CLOSE"), () => Close(), name: "CloseMissingButton"));
+        buttons.AddChild(Modal.Button(Menus.Text("SPIRE_MOD_MANAGER.CLOSE"), () => Close(), Sts2Ui.Kind.Cancel, "CloseMissingButton"));
         column.AddChild(buttons);
 
         void Fill()

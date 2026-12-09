@@ -1,5 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.Logging;
+using Sts2Ui;
 
 namespace SpireModManager;
 
@@ -16,7 +17,7 @@ static partial class ControlPanel
         Action back = fromPanel ? () => Show(owner) : () => Close();
         if (Frame(owner, view, Menus.Format("SPIRE_MOD_MANAGER.MOD_SETTINGS", ("mod", page.Name)), back) is not { } frame)
             return;
-        var problem = Named(Words("", 17, Failed), "NotSaved");
+        var problem = Named(Words("", Small, Failed), "NotSaved");
         void Say(ModPages.Result result) => Tell(problem, result);
 
         // One setting can turn others off or on (BlockedBy), so every row looks again after a change.
@@ -46,7 +47,7 @@ static partial class ControlPanel
         {
             if (setting.Heading != heading)
             {
-                under = setting.Heading is { } next ? Words(page.Say(next), 20, Modal.Gold, bold: true) : null;
+                under = setting.Heading is { } next ? Heading(page.Say(next)) : null;
                 if (under != null)
                     frame.Rows.AddChild(under);
             }
@@ -66,7 +67,7 @@ static partial class ControlPanel
         foreach (var (title, build) in page.Drawn)
             frame.Rows.AddChild(Drawn(page, title, build));
         if (page.Partly)
-            frame.Rows.AddChild(Named(Words(Menus.Format("SPIRE_MOD_MANAGER.SETTINGS_PARTLY", ("library", page.From?.ToString() ?? "")), 16, Dim), "Partly"));
+            frame.Rows.AddChild(Named(Words(Menus.Format("SPIRE_MOD_MANAGER.SETTINGS_PARTLY", ("library", page.From?.ToString() ?? "")), Small), "Partly"));
         frame.Column.AddChild(problem);
         frame.Column.MoveChild(problem, frame.Buttons.GetIndex());
         Say(before ?? default);
@@ -77,8 +78,8 @@ static partial class ControlPanel
                 Ask(owner, Menus.Text("SPIRE_MOD_MANAGER.SETTINGS_RESET"), Menus.Format("SPIRE_MOD_MANAGER.ASK_RESET", ("mod", page.Name)), "SPIRE_MOD_MANAGER.ASK_RESET_YES",
                     () => ShowSettings(owner, page, fromPanel, ModPages.Reset(page)), () => ShowSettings(owner, page, fromPanel)), "ResetButton"));
         if (fromPanel)
-            frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.BACK", () => Show(owner), "BackButton"));
-        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton"));
+            frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.BACK", () => Show(owner), "BackButton", Kind.Cancel));
+        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton", Kind.Cancel));
         frame.Ready();
     }
 
@@ -100,7 +101,7 @@ static partial class ControlPanel
     {
         var box = new VBoxContainer { Name = "Drawn", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         if (page.Drawn.Count > 1)
-            box.AddChild(Words(title, 20, Modal.Gold, bold: true));
+            box.AddChild(Heading(title));
         try
         {
             if (build() is not Control body)
@@ -111,7 +112,7 @@ static partial class ControlPanel
         catch (Exception e)
         {
             Log.Warn($"[{ModEntry.ModId}] Couldn't show {page.Id}'s {title} ({page.From}): {e}");
-            box.AddChild(Words(Menus.Format("SPIRE_MOD_MANAGER.RUN_FAILED", ("error", e.Message)), 17, Failed));
+            box.AddChild(Words(Menus.Format("SPIRE_MOD_MANAGER.RUN_FAILED", ("error", e.Message)), Small, Failed));
         }
         return box;
     }
@@ -120,8 +121,8 @@ static partial class ControlPanel
     {
         var row = Row(setting.Key.Replace('.', '_')); // a node's name can't have a dot
         var label = Labelled(page, setting.Label, setting.About);
-        var notes = Named(Words("", 16, Dim), "Notes");
-        var why = Named(Words("", 16, Waits), "Why");
+        var notes = Named(Words("", Small), "Notes");
+        var why = Named(Words("", Small, Waits), "Why");
         label.AddChild(notes);
         label.AddChild(why);
         row.AddChild(label);
@@ -193,8 +194,9 @@ static partial class ControlPanel
             foreach (var (label, value) in choices)
             {
                 var chosen = Equals(shown, value);
-                var button = Menus.ChoiceButton(chosen ? "✓ " + label : label, chosen, () => set(value), $"Choice_{value}");
-                (button.CustomMinimumSize, button.SizeFlagsVertical, button.Disabled) = (new Vector2(64, 30), Control.SizeFlags.ShrinkCenter, !can);
+                // The chosen one in the theme's main-action look.
+                var button = Modal.Button(chosen ? "✓ " + label : label, () => set(value), chosen ? Kind.Primary : Kind.Normal, $"Choice_{value}");
+                (button.CustomMinimumSize, button.SizeFlagsVertical, button.Disabled) = (new Vector2(64, 0), Control.SizeFlags.ShrinkCenter, !can);
                 box.AddChild(button);
             }
             PanelFocus.Wire(box);
@@ -239,7 +241,7 @@ static partial class ControlPanel
             }
             return value.ToString(whole ? "0" : "0.####", Menus.Culture);
         }
-        var number = Named(Words("", 18, Modal.Cream), "Number");
+        var number = Named(Words(""), "Number");
         (number.CustomMinimumSize, number.HorizontalAlignment, number.SizeFlagsHorizontal) = (new Vector2(64, 0), HorizontalAlignment.Right, Control.SizeFlags.Fill);
         // A value between two stops (from the file, or the mod's own) is shown as it is until the slider is moved.
         void Put()
@@ -265,7 +267,6 @@ static partial class ControlPanel
     {
         string Shown() => Convert.ToString(setting.Value, Menus.Culture) ?? "";
         var box = new LineEdit { Name = "Text", Text = Shown(), CustomMinimumSize = new Vector2(Inner / 2 - 40, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        Lettering(box, 18);
         void Commit()
         {
             if (box.Text == Shown())
@@ -291,9 +292,8 @@ static partial class ControlPanel
 
     static (Control, Action<bool>) PressButton(ModPages.Setting setting, Action<object?> set)
     {
-        var button = Menus.SmallButton(setting.ButtonWords ?? setting.Label, () => Callable.From(() => set(null)).CallDeferred(), name: "Press");
-        button.AddThemeFontSizeOverride("font_size", 18);
-        (button.SizeFlagsVertical, button.CustomMinimumSize) = (Control.SizeFlags.ShrinkCenter, new Vector2(84, 32));
+        var button = Modal.Button(setting.ButtonWords ?? setting.Label, () => Callable.From(() => set(null)).CallDeferred(), Kind.Normal, "Press");
+        button.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         return (button, allowed => button.Disabled = !allowed);
     }
 
@@ -306,7 +306,6 @@ static partial class ControlPanel
         static string Code(Color color) => "#" + color.ToHtml(color.A < 1);
         var picker = new ColorPickerButton { Name = "Picker", Color = Now(), CustomMinimumSize = new Vector2(64, 32), FocusMode = Control.FocusModeEnum.None };
         var code = new LineEdit { Name = "Code", Text = Code(Now()), MaxLength = 9, CustomMinimumSize = new Vector2(120, 0) };
-        Lettering(code, 18);
         void Commit()
         {
             if (code.Text != Code(Now()) && Color.HtmlIsValid(code.Text))
@@ -334,9 +333,8 @@ static partial class ControlPanel
     // Shows its key; pressed, it takes the next one. Escape, or the focus going elsewhere, keeps the old one.
     static (Control, Action<bool>) KeyButton(ModPages.Setting setting, Action<object?> set)
     {
-        var button = Menus.SmallButton("", () => { }, name: "Key");
-        button.AddThemeFontSizeOverride("font_size", 18);
-        (button.SizeFlagsVertical, button.CustomMinimumSize) = (Control.SizeFlags.ShrinkCenter, new Vector2(160, 32));
+        var button = Modal.Button("", () => { }, Kind.Normal, "Key");
+        (button.SizeFlagsVertical, button.CustomMinimumSize) = (Control.SizeFlags.ShrinkCenter, new Vector2(160, 0));
         var waiting = false;
         // Where it can be none.
         var clear = setting.AnyKeys || setting.CanBeNone ? Button("SPIRE_MOD_MANAGER.CLEAR", () => set(Key.None), "ClearKey") : null;

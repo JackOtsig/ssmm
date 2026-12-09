@@ -1106,10 +1106,10 @@ static partial class SelfTest
             await Wait(menu, 0.2);
             var titleText = Dialog()?.FindChild("Title", true, false) as RichTextLabel;
             var title = titleText?.GetParsedText() ?? "";
-            // The mod's name in gold, the rest of the title cream (Jordan, 23 Oct).
-            Check("modified content's dialog: the mod's name in its title in gold, the rest cream",
-                titleText?.Text.Contains($"[color=#{Modal.Gold.ToHtml(false)}]{name.Replace("[", "[lb]")}[/color]") == true
-                && titleText.GetThemeColor("default_color") == Modal.Cream,
+            // The mod's name in the style's title colour, the rest of the title in its text colour.
+            Check("modified content's dialog: the mod's name in its title picked out, the rest in the text colour",
+                titleText?.Text.Contains($"[color=#{Sts2Ui.Ui.TitleColor.ToHtml(false)}]{name.Replace("[", "[lb]")}[/color]") == true
+                && titleText.GetThemeColor("default_color") == Sts2Ui.Ui.TextColor,
                 titleText?.Text ?? "no title");
             var list = Dialog()?.FindChild("List", true, false) as RichTextLabel;
             var listText = list?.GetParsedText() ?? "";

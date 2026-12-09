@@ -159,7 +159,7 @@ static class ModifiedContent
         var name = mod.manifest?.name is { Length: > 0 } named ? named : mod.manifest?.id ?? "";
         if (Modal.Open(owner, Name, DialogWidth, 12) is not { } column)
             return;
-        column.AddChild(Modal.Title("SPIRE_MOD_MANAGER.MODIFIED_TITLE", ("name", name), Modal.Gold));
+        column.AddChild(Modal.Title("SPIRE_MOD_MANAGER.MODIFIED_TITLE", ("name", name), Sts2Ui.Ui.TitleColor));
         column.AddChild(Text("Note", $"[color={Quiet}]{Escape(Menus.Text("SPIRE_MOD_MANAGER.MODIFIED_NOTE"))}[/color]", 16));
         column.AddChild(Areas(mod, changes));
         var details = Details(mod, changes);
@@ -187,10 +187,7 @@ static class ModifiedContent
         column.MinimumSizeChanged += Fit;
         column.AddChild(scroll);
         var buttons = new HBoxContainer { Name = "Buttons", Alignment = BoxContainer.AlignmentMode.End };
-        var close = Menus.SmallButton(Menus.Text("SPIRE_MOD_MANAGER.CLOSE"), () => Close(), name: "CloseModifiedButton");
-        close.AddThemeFontSizeOverride("font_size", 18);
-        close.CustomMinimumSize = new Vector2(0, 34);
-        buttons.AddChild(close);
+        buttons.AddChild(Modal.Button(Menus.Text("SPIRE_MOD_MANAGER.CLOSE"), () => Close(), Sts2Ui.Kind.Cancel, "CloseModifiedButton"));
         column.AddChild(buttons);
     }
 

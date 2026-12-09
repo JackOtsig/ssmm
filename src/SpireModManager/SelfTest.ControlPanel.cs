@@ -162,7 +162,7 @@ static partial class SelfTest
             await Press("SkipIntro/Choices/Choice_False");
             await Press("GameSpeed/Choices/Choice_Fastest");
             Check("Mod settings: a press sets it and lights the choice", !MadePage.SkipIntro && MadePage.GameSpeed == Pace.Fastest
-                && Panel("GameSpeed/Choices/Choice_Fastest") is Button lit && lit.HasThemeStyleboxOverride("normal"), $"{MadePage.SkipIntro}, {MadePage.GameSpeed}");
+                && Panel("GameSpeed/Choices/Choice_Fastest") is Button lit && lit.ThemeTypeVariation == "Sts2Primary", $"{MadePage.SkipIntro}, {MadePage.GameSpeed}");
             if (Panel("ExtraCards/Slider/Bar") is HSlider bar)
             {
                 bar.Value = 6;

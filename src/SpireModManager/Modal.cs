@@ -1,15 +1,15 @@
 using Godot;
+using Sts2Ui;
 
 namespace SpireModManager;
 
-// Our dialogs' frame (RelaunchCheck, ProfileShare, MissingMods, ModifiedContent): a dimming layer that takes the page's
-// clicks, with a centred panel. One open at a time; Esc and F3 close it (ShortcutsPatch.CloseOurs), and so does its owner
-// leaving.
+// Our dialogs' frame (RelaunchCheck, ProfileShare, MissingMods, ModifiedContent, ControlPanel): a dimming layer that takes
+// the page's clicks, with a centred panel in the shared mod style (Ui.Theme, which everything in it inherits). One open at a
+// time; Esc and F3 close it (ShortcutsPatch.CloseOurs), and so does its owner leaving.
 static class Modal
 {
-    public static readonly Color Cream = new(1, 0.964706f, 0.886275f);
-    public static readonly Color Gold = new(0.937f, 0.784f, 0.318f);
-    // The panel's margin either side of the column: the column is the dialog's width less two of these.
+    // What callers count as the panel's margin either side of the column: the column is the dialog's width less two of
+    // these. The style's frame can have wider margins; the panel grows by the difference, so the column keeps its width.
     public const int Side = 26;
 
     // Each open dialog's owner and its leave handler.
@@ -40,20 +40,14 @@ static class Modal
 #if DEVTOOLS
         size = TestScreen ?? size;
 #endif
-        layer.AddChild(new ColorRect { Color = new Color(0, 0, 0, 0.6f), MouseFilter = Control.MouseFilterEnum.Stop, Size = size });
+        layer.AddChild(new ColorRect { Color = Ui.Backdrop, MouseFilter = Control.MouseFilterEnum.Stop, Size = size });
         var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Size = size };
         layer.AddChild(center);
 
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(width, 0) };
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.05f, 0.08f, 0.12f, 0.98f), BorderColor = new Color(Gold, 0.5f),
-            ContentMarginLeft = Side, ContentMarginRight = Side, ContentMarginTop = 20, ContentMarginBottom = 20,
-            ShadowColor = new Color(0, 0, 0, 0.4f), ShadowSize = 10,
-        };
-        style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(8);
-        panel.AddThemeStyleboxOverride("panel", style);
+        // The frame is the theme's PanelContainer look.
+        var frame = Ui.Theme.GetStylebox("panel", "PanelContainer");
+        var sides = frame.GetMargin(Godot.Side.Left) + frame.GetMargin(Godot.Side.Right);
+        var panel = new PanelContainer { Theme = Ui.Theme, CustomMinimumSize = new Vector2(width - 2 * Modal.Side + sides, 0) };
         center.AddChild(panel);
         var column = new VBoxContainer { Name = "Column" };
         column.AddThemeConstantOverride("separation", separation);
@@ -64,32 +58,48 @@ static class Modal
     // The dialog's title, for the top of its column; with values, its text filled in with them (a name in it wraps).
     public static Label Title(string key, params (string Name, string Value)[] values)
     {
-        var title = new Label
-        {
-            Name = "Title", Text = values.Length > 0 ? Menus.Format(key, values) : Menus.Text(key),
-            AutowrapMode = values.Length > 0 ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off,
-        };
-        title.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_bold_shared.tres"));
-        title.AddThemeFontSizeOverride("font_size", 26);
-        title.AddThemeColorOverride("font_color", Cream);
+        var title = Heading(values.Length > 0 ? Menus.Format(key, values) : Menus.Text(key));
+        title.AutowrapMode = values.Length > 0 ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
         return title;
     }
 
-    // The same title with its one value picked out in a colour (the modified content dialog's mod name, in gold: Jordan,
-    // 23 Oct). A RichTextLabel, as a Label has one colour; the rest of the words Cream, as Title's.
+    // A title from text already in the player's language, in the style's title look, centred (ControlPanel's).
+    public static Label Heading(string text) => new()
+    {
+        Name = "Title", Text = text, ThemeTypeVariation = "Sts2Title", HorizontalAlignment = HorizontalAlignment.Center,
+        AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+    };
+
+    // The same title with its one value picked out in a colour (the modified content dialog's mod name). A RichTextLabel,
+    // as a Label has one colour: the title's font, size and outline from the theme's title look, the rest of the words in
+    // the style's text colour.
     public static RichTextLabel Title(string key, (string Name, string Value) value, Color color)
     {
         static string Escape(string text) => text.Replace("[", "[lb]");
         var title = new RichTextLabel
         {
             Name = "Title", BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
+            MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center,
             Text = Escape(Menus.Format(key, (value.Name, "\u0001"))).Replace("\u0001", $"[color=#{color.ToHtml(false)}]{Escape(value.Value)}[/color]"),
         };
-        title.AddThemeFontOverride("normal_font", ModEntry.Font("res://themes/kreon_bold_shared.tres"));
-        title.AddThemeFontSizeOverride("normal_font_size", 26);
-        title.AddThemeColorOverride("default_color", Cream);
+        var theme = Ui.Theme;
+        title.AddThemeFontOverride("normal_font", theme.GetFont("font", "Sts2Title"));
+        title.AddThemeFontSizeOverride("normal_font_size", theme.GetFontSize("font_size", "Sts2Title"));
+        title.AddThemeColorOverride("default_color", Ui.TextColor);
+        title.AddThemeColorOverride("font_outline_color", theme.GetColor("font_outline_color", "Sts2Title"));
+        title.AddThemeConstantOverride("outline_size", theme.GetConstant("outline_size", "Sts2Title"));
         return title;
+    }
+
+    // A button for a dialog's row of buttons, in the style's look: kind Cancel for what closes or goes back, Primary for
+    // the dialog's main action. Not focusable with the mouse, as before; ControlPanel's PanelFocus sets that for
+    // controllers. Escape and a controller's back stay with ShortcutsPatch.CloseOurs and PanelFocus (which act on the
+    // key's release where it matters), so no Ui.BackOn here: it would act on the press, and first.
+    public static Button Button(string text, Action pressed, Kind kind, string name)
+    {
+        var button = Ui.Button(text, pressed, kind);
+        (button.Name, button.FocusMode, button.CustomMinimumSize) = (name, Control.FocusModeEnum.None, new Vector2(120, 0));
+        return button;
     }
 
     public static bool IsOpen(string name) => Root()?.GetNodeOrNull(name) != null;

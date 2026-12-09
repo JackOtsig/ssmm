@@ -5,17 +5,27 @@ using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu;
+using Sts2Ui;
 
 namespace SpireModManager;
 
 // The mods' own pages (ModPages), in our dialog: the Control Panel, with every mod's actions and the way to its
 // settings; one mod's settings (ControlPanel.Settings.cs); a checklist's options (ControlPanel.Checklist.cs); and a
-// question before something is replaced. Opened from our Modding page and, in a run, from the pause menu.
+// question before something is replaced. Opened from our Modding page and, in a run, from the pause menu. Its looks are
+// the shared mod style's (Modal puts Ui.Theme on the dialog): labels, buttons, sliders, boxes and scroll bars take the
+// theme; only what a status says is picked out in a colour of its own.
 static partial class ControlPanel
 {
     public const string Name = "SpireModManagerControlPanel", ButtonName = "SpireModManagerControlPanelButton";
     const float Width = 760, Inner = Width - 2 * Modal.Side, MostHeight = 620;
-    static readonly Color Dim = new(Modal.Cream, 0.6f), Failed = new(1, 0.5f, 0.44f), Done = new(0.6f, 0.86f, 0.55f), Waits = new(0.937f, 0.72f, 0.45f);
+    // The theme's looks for a line under another (what it's about, notes) and a section's heading: the title look,
+    // smaller than a dialog's title.
+    const string Small = "Sts2Small", Title = "Sts2Title";
+    const int HeadingSize = 26;
+    // Status colours: what blocks something or asks first, what worked, what failed.
+    static Color Waits => Ui.Gold;
+    static Color Done => Ui.Green;
+    static Color Failed => Ui.Red;
 
     sealed class Running(ModPages.ModAction action)
     {
@@ -90,7 +100,7 @@ static partial class ControlPanel
         foreach (var mod in mods)
         {
             var head = Row($"Head_{mod.Id}");
-            head.AddChild(Words(mod.Name, 22, Modal.Gold, bold: true));
+            head.AddChild(Heading(mod.Name));
             if (mod.Settings is { } open)
                 head.AddChild(Button("SPIRE_MOD_MANAGER.SETTINGS", () => open(owner), "SettingsButton"));
             frame.Rows.AddChild(head);
@@ -111,8 +121,8 @@ static partial class ControlPanel
                     row.Visible = Has(text, texts);
             });
         if (mods.All(m => m.Id == ModEntry.ModId))
-            frame.Rows.AddChild(Words(Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL_NONE"), 18, Dim));
-        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton"));
+            frame.Rows.AddChild(Words(Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL_NONE"), Small));
+        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton", Kind.Cancel));
         frame.Ready();
     }
 
@@ -126,7 +136,7 @@ static partial class ControlPanel
         var mine = running?.Action == action;
         var blocked = mine ? null : action.Blocked();
         if (blocked != null)
-            label.AddChild(Named(Words(blocked, 16, Waits), "Why"));
+            label.AddChild(Named(Words(blocked, Small, Waits), "Why"));
         if (mine && running is { Long: true })
             row.AddChild(Button("SPIRE_MOD_MANAGER.STOP_WAITING", () =>
             {
@@ -143,7 +153,7 @@ static partial class ControlPanel
         if (Results.TryGetValue(action, out var result) && result.Said.Length > 0)
         {
             var shown = Cut(result.Said);
-            box.AddChild(Named(Words(shown, 17, result.Worked ? Done : Failed), "Result"));
+            box.AddChild(Named(Words(shown, Small, result.Worked ? Done : Failed), "Result"));
             if (shown != result.Said)
             {
                 var copy = Button("SPIRE_MOD_MANAGER.COPY", () => DisplayServer.ClipboardSet(result.Said), "CopyButton");
@@ -209,11 +219,9 @@ static partial class ControlPanel
     {
         if (Frame(owner, "ask", title, no) is not { } frame)
             return;
-        frame.Rows.AddChild(Named(Words(body, 19, Modal.Cream), "Question"));
-        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CANCEL", no, "NoButton"));
-        var go = Button(yesKey, yes, "YesButton");
-        go.AddThemeColorOverride("font_color", Waits);
-        frame.Buttons.AddChild(go);
+        frame.Rows.AddChild(Named(Words(body), "Question"));
+        frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CANCEL", no, "NoButton", Kind.Cancel));
+        frame.Buttons.AddChild(Button(yesKey, yes, "YesButton", Kind.Primary));
         frame.Ready();
     }
 
@@ -241,7 +249,7 @@ static partial class ControlPanel
             return null;
         _back = back;
         dialog.SetMeta(ViewMeta, view);
-        column.AddChild(Named(Words(title, 26, Modal.Cream, bold: true), "Title"));
+        column.AddChild(Modal.Heading(title));
         var scroll = new ScrollContainer
         {
             Name = "Scroll", CustomMinimumSize = new Vector2(Inner, 0), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true,
@@ -262,7 +270,7 @@ static partial class ControlPanel
         scroll.AddChild(margin);
         column.AddChild(scroll);
         var buttons = new HBoxContainer { Name = "Buttons", Alignment = BoxContainer.AlignmentMode.End };
-        buttons.AddThemeConstantOverride("separation", 8);
+        buttons.AddThemeConstantOverride("separation", Ui.Gap);
         column.AddChild(buttons);
         return new(column, rows, buttons, () =>
         {
@@ -301,9 +309,9 @@ static partial class ControlPanel
     {
         var box = new VBoxContainer { Name = "Label", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         box.AddThemeConstantOverride("separation", 0);
-        box.AddChild(Words(page.Say(label), 19, Modal.Cream));
+        box.AddChild(Words(page.Say(label)));
         if (about is { Length: > 0 })
-            box.AddChild(Words(page.Say(about), 16, Dim));
+            box.AddChild(Words(page.Say(about), Small));
         return box;
     }
 
@@ -313,35 +321,35 @@ static partial class ControlPanel
         return node;
     }
 
-    static Label Words(string text, int size, Color color, bool bold = false)
+    // A label in one of the theme's looks ("" plain, Small, Title), in a status colour if one is given.
+    static Label Words(string text, string look = "", Color? accent = null)
     {
-        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        Lettering(label, size, color, bold);
+        var label = new Label { Text = text, ThemeTypeVariation = look, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        if (accent is { } color)
+            label.AddThemeColorOverride("font_color", color);
         return label;
     }
 
-    static void Lettering(Control control, int size, Color? color = null, bool bold = false)
+    // A section's heading: a mod's name, a group of settings or options.
+    static Label Heading(string text)
     {
-        control.AddThemeFontOverride("font", ModEntry.Font(bold ? "res://themes/kreon_bold_shared.tres" : "res://themes/kreon_regular_shared.tres"));
-        control.AddThemeFontSizeOverride("font_size", size);
-        if (color is { } given)
-            control.AddThemeColorOverride("font_color", given);
+        var label = Words(text, Title);
+        label.AddThemeFontSizeOverride("font_size", HeadingSize);
+        return label;
     }
 
-    static Button Button(string key, Action pressed, string name)
+    static Button Button(string key, Action pressed, string name, Kind kind = Kind.Normal)
     {
         // After this press: most of these replace the dialog the button is in.
-        var button = Menus.SmallButton(Menus.Text(key), () => Callable.From(pressed).CallDeferred(), name: name);
-        button.AddThemeFontSizeOverride("font_size", 18);
-        (button.SizeFlagsVertical, button.CustomMinimumSize) = (Control.SizeFlags.ShrinkCenter, new Vector2(84, 32));
+        var button = Modal.Button(Menus.Text(key), () => Callable.From(pressed).CallDeferred(), kind, name);
+        button.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         return button;
     }
 
     // A box to search a long list with, above it.
     static LineEdit Find(Framed frame, Action<string> find)
     {
-        var box = new LineEdit { Name = "Find", PlaceholderText = Menus.Text("SPIRE_MOD_MANAGER.SEARCH"), ClearButtonEnabled = true, CustomMinimumSize = new Vector2(0, 34) };
-        Lettering(box, 18);
+        var box = new LineEdit { Name = "Find", PlaceholderText = Menus.Text("SPIRE_MOD_MANAGER.SEARCH"), ClearButtonEnabled = true };
         box.TextChanged += text => find(text.Trim());
         frame.Column.AddChild(box);
         frame.Column.MoveChild(box, 1); // under the title
