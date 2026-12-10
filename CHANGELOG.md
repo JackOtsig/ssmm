@@ -3,6 +3,13 @@
 What changed in each Workshop release, for players. Each version's first line is its Workshop change note
 (`changeNote` in `workshop/workshop.json`), word for word.
 
+## SSMM 0.3.1 (2026-12-09)
+
+- a new look that matches the game: its stone panels and cloth buttons in the Control Panel, settings and mod list, text
+  that no longer gets too small, and button names written like the game's
+- the same buttons everywhere: Cancel and Close on the left in red, the main action in green, the rest in blue
+- nothing on the modding page or in the Control Panel is smaller than 18 px
+
 ## SSMM 0.3.0 (2026-12-09)
 
 - settings made with BaseLib, ModConfig, JmcModLib and KitLib show up in the Control Panel and in the mod's Settings
