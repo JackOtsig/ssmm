@@ -70,7 +70,7 @@ static partial class SelfTest
             && History.Newest(History.Track.List) is History.Picks, Say());
 
         var chip = Bar()?.FindChild("SelectionChip", true, false) as Control;
-        var onOff = Bar()?.GetNodeOrNull("OnOff")?.GetChildren().OfType<Button>().Select(b => b.Text).ToList() ?? [];
+        var onOff = Bar()?.FindChild("OnOff", true, false)?.GetChildren().OfType<Button>().Select(b => b.Text).ToList() ?? [];
         var header = content.GetChildren().OfType<Node>().FirstOrDefault(n => n.IsInGroup("SpireModManagerCategoryHeader"))?.GetNodeOrNull("Actions")
             ?.GetChildren().OfType<Button>().Select(b => b.Text).ToList() ?? [];
         var scope = (chip?.FindChild("Scope", true, false) as Label)?.Text;

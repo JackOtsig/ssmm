@@ -28,7 +28,7 @@ static class RowStrip
     const float RightMargin = 84; // from the row's right edge: clear of the (smaller, moved) tickbox and the pencil
     const float LoadOrderMargin = 20; // Load Order has no tickbox
     const float ActionsGap = 12;
-    const float AuthorMax = 200; // px
+    const float AuthorMax = 150; // px (at 18 px text: the line keeps room for a few tags)
     // px, a row's category button at most (CategoryList.StripActions): about a quarter of the row, so the line under the
     // title keeps most of it for the tags, the note and the author (a long name's button took two thirds of the row)
     public const float CategoryMax = 240;

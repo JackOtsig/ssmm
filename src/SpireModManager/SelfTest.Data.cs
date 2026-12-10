@@ -881,9 +881,10 @@ static partial class SelfTest
                 ("row title", row?.GetNodeOrNull<Control>("Title"), "normal_font", FontType.Regular, false),
                 ("category header", header?.GetNodeOrNull<Control>("Title"), "font", FontType.Regular, true),
                 ("tag chip", row?.GetNodeOrNull("SpireModManagerStrip")?.GetChildren().OfType<PanelContainer>().FirstOrDefault()?.GetChildOrNull<Control>(0), "font", FontType.Regular, false),
-                ("row button", row?.GetNodeOrNull(RowStrip.ActionsName)?.GetChildOrNull<Control>(0), "font", FontType.Regular, false),
+                // Buttons are the shared style's compact cloth ones: Kreon bold, as the game's buttons.
+                ("row button", row?.GetNodeOrNull(RowStrip.ActionsName)?.GetChildOrNull<Control>(0), "font", FontType.Regular, true),
                 ("profile bar", page.FindChild("ProfilePicker", true, false) as Control, "font", FontType.Regular, true),
-                ("history bar", page.FindChild(HistoryBar.BarName, true, false)?.FindChild("UndoButton", true, false) as Control, "font", FontType.Regular, false),
+                ("history bar", page.FindChild(HistoryBar.BarName, true, false)?.FindChild("UndoButton", true, false) as Control, "font", FontType.Regular, true),
                 ("changes line", page.FindChild(HistoryBar.ChangesName, true, false) as Control, "bold_font", FontType.Bold, true),
                 ("menu item", item, "font", FontType.Regular, false),
             ];

@@ -495,7 +495,7 @@ static class LoadOrder
         if (search != null)
         {
             const float sortWidth = 110, gap = 8;
-            var hintWidth = hint.GetThemeFont("font").GetStringSize(hint.Text, fontSize: 15).X;
+            var hintWidth = hint.GetThemeFont("font").GetStringSize(hint.Text, fontSize: hint.GetThemeFontSize("font_size")).X;
             sort.OffsetRight = border.GetNode<Control>("ModsScrollContainer").OffsetRight;
             sort.OffsetLeft = sort.OffsetRight - sortWidth;
             hint.OffsetRight = sort.OffsetLeft - gap;

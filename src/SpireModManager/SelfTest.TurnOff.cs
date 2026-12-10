@@ -725,7 +725,7 @@ static partial class SelfTest
         PressOurs("NoButton");
         await Wait(menu, 0.3);
         Check($"a mod's name too long for the button is cut there, the words wrapped at {LaunchGuard.SmallestButtonText} or more; the whole name in the text",
-            asked.IsCompleted && cut.StartsWith("Disable SmmTestAMod") && cut.EndsWith(Menus.CutMark + " and restart") && cutFit.Button >= LaunchGuard.SmallestButtonText
+            asked.IsCompleted && cut.StartsWith("Disable SmmTestAMod") && cut.EndsWith(Menus.CutMark + " and Restart") && cutFit.Button >= LaunchGuard.SmallestButtonText
             && words.Contains("An error while loading " + LongId), $"\"{cut}\" {cutFit}; {words}");
         var quitsBefore = quits;
 

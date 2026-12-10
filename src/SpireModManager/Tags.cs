@@ -34,8 +34,8 @@ static class Tags
     static readonly string[] CosmeticWords = ["cosmetic", "cosmetics", "skin", "skins", "reskin", "reskins", "visual", "visuals", "texture", "textures", "art",
         "animation", "animations", "audio", "sound", "sounds", "sfx", "music"];
 
-    const float ChipMax = 140; // px of text on a chip
-    const float Margin = 6; // either side of a chip's text
+    const float ChipMax = 100; // px of text on a chip (at 18 px, about a dozen letters)
+    const float Margin = 4; // either side of a chip's text
 
     // A mod's chips, worked out once per redraw (Lookups).
     public static IReadOnlyList<Chip> For(Mod? mod) => mod == null ? [] : Lookups.Current?.Chips(mod, Make) ?? Make(mod);
@@ -243,7 +243,7 @@ static class Tags
         };
         // A long tag is cut with ".."; its card then starts with the whole tag. Made when it shows: a tag of the player's
         // says how many mods have it, which an edit on another row changes without remaking this one.
-        var cut = RowTitles.Measure(font, chip.Text, 12) > ChipMax;
+        var cut = RowTitles.Measure(font, chip.Text, SpireModManager.Look.Smallest) > ChipMax;
         string Card()
         {
             var tip = chip.Tip ?? (chip.Custom ? CustomTip(chip.Text) : Menus.Text("SPIRE_MOD_MANAGER.TAG_AUTO_TIP"));

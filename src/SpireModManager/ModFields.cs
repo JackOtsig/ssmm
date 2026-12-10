@@ -210,7 +210,8 @@ sealed class ModField
     // Several mods' tags and notes in a column (the bulk menu), headed "Editing N selected mods".
     public static Control BulkColumn(IReadOnlyList<string> modIds, Action<Kind> saved)
     {
-        var column = new VBoxContainer { Name = "Fields", CustomMinimumSize = new Vector2(400, 0) };
+        // Wider than a mod's own column: room beside Notes for the warning that their notes differ, at 18 px.
+        var column = new VBoxContainer { Name = "Fields", CustomMinimumSize = new Vector2(460, 0) };
         column.AddThemeConstantOverride("separation", 12);
         var heading = new Label
         {

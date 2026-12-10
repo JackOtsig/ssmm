@@ -47,7 +47,7 @@ static class BannerBar
             text.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             return (bar, () => { });
         }
-        var oneLine = Mathf.Ceil(text.GetThemeFont("font").GetStringSize(message, fontSize: 16).X + text.GetThemeStylebox("normal").GetMinimumSize().X) + 1;
+        var oneLine = Mathf.Ceil(text.GetThemeFont("font").GetStringSize(message, fontSize: text.GetThemeFontSize("font_size")).X + text.GetThemeStylebox("normal").GetMinimumSize().X) + 1;
         void Fit()
         {
             if (!GodotObject.IsInstanceValid(bar))
