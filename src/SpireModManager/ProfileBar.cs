@@ -28,7 +28,8 @@ static class ProfileBar
         // Built off the page and added at the end, so a failure part way leaves no half-wired bar on screen.
         var bar = new Control { Name = "SpireModManagerProfileBar", MouseFilter = Control.MouseFilterEnum.Ignore };
 
-        var background = new ColorRect { Color = new Color(0.0756f, 0.12084f, 0.18f, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var background = new ColorRect { Color = Look.Inner().BgColor, // the shared style's inner panel
+            MouseFilter = Control.MouseFilterEnum.Ignore };
         bar.AddChild(background);
 
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -42,7 +43,7 @@ static class ProfileBar
         row.AddChild(import);
 
         var caption = new Label { Text = Menus.Text("SPIRE_MOD_MANAGER.PROFILE"), VerticalAlignment = VerticalAlignment.Center };
-        Style(caption, "res://themes/kreon_regular_shared.tres", 17, new Color(Cream, 0.7f));
+        Style(caption, "res://themes/kreon_regular_shared.tres", Look.Smallest, new Color(Cream, 0.7f));
         row.AddChild(caption);
 
         // The picker: the active profile's name and a small down arrow (the game's settings arrow, turned; a "▾"
@@ -68,15 +69,13 @@ static class ProfileBar
             CustomMinimumSize = new Vector2(300, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
         Style(name, "res://themes/kreon_bold_shared.tres", 19, Gold);
-        var field = new StyleBoxFlat
+        // The shared style's text box, its padding as before.
+        foreach (var (state, focus) in new[] { ("normal", false), ("focus", true) })
         {
-            BgColor = new Color(0.05f, 0.08f, 0.12f), BorderColor = new Color(Gold, 0.6f),
-            ContentMarginLeft = 10, ContentMarginRight = 8, ContentMarginTop = 3, ContentMarginBottom = 3,
-        };
-        field.SetBorderWidthAll(1);
-        field.SetCornerRadiusAll(4);
-        name.AddThemeStyleboxOverride("normal", field);
-        name.AddThemeStyleboxOverride("focus", field);
+            var field = (StyleBoxFlat)Look.Field(focus).Duplicate();
+            (field.ContentMarginLeft, field.ContentMarginRight, field.ContentMarginTop, field.ContentMarginBottom) = (10, 8, 3, 3);
+            name.AddThemeStyleboxOverride(state, field);
+        }
         row.AddChild(name);
         var naming = Naming.Rename;
         var editing = false;
@@ -84,7 +83,7 @@ static class ProfileBar
         nameButtons.Visible = false;
         row.AddChild(nameButtons);
         var warning = new Label { Name = "NameWarning", Visible = false, VerticalAlignment = VerticalAlignment.Center };
-        Style(warning, "res://themes/kreon_regular_shared.tres", 15, WarningColor);
+        Style(warning, "res://themes/kreon_regular_shared.tres", Look.Smallest, WarningColor);
         row.AddChild(warning);
 
         // Unsaved changes: the label, with how many, and what to do about them.
@@ -94,7 +93,7 @@ static class ProfileBar
             var (on, off) = Profiles.UnsavedChanges();
             unsaved.Text = Menus.Format("SPIRE_MOD_MANAGER.UNSAVED", ("count", Menus.Number(on.Count + off.Count)));
         }
-        Style(unsaved, "res://themes/kreon_regular_shared.tres", 16, UnsavedColor);
+        Style(unsaved, "res://themes/kreon_regular_shared.tres", Look.Smallest, UnsavedColor);
         row.AddChild(unsaved);
         // Hovering lists this profile's own unsaved changes, without delay; a click lists them in the info panel, and a
         // second click closes that.

@@ -183,7 +183,7 @@ static class Tags
     static string Term(string name) => Search.TermFor("#", name);
 
     // A usage hint for the foot of a card: small, bold, faint.
-    public static string Hint(string text) => $"[b][font_size=14][color=#fff6e280]{Escape(text)}[/color][/font_size][/b]";
+    public static string Hint(string text) => $"[b][font_size=18][color=#fff6e280]{Escape(text)}[/color][/font_size][/b]";
 
     static string Escape(string text) => text.Replace("[", "[lb]");
 
@@ -214,7 +214,7 @@ static class Tags
         look = new Theme();
         look.SetStylebox("panel", "PanelContainer", Box(color, custom));
         look.SetFont("font", "Label", font);
-        look.SetFontSize("font_size", "Label", 12);
+        look.SetFontSize("font_size", "Label", SpireModManager.Look.Smallest);
         look.SetColor("font_color", "Label", color);
         return Looks[(font, color, custom)] = look;
     }
@@ -285,6 +285,6 @@ static class Tags
     // A chip in a card's text (the tags a row's "and 3 more.." stands for): its words in its colour on its box's tint,
     // smaller than the card's text, as the chip is beside the row's.
     public static string Pill(Chip chip) =>
-        $"[font_size=14][bgcolor=#{new Color(chip.Color, chip.Custom ? 0.1f : 0.2f).ToHtml()}][color=#{chip.Color.ToHtml(false)}]"
+        $"[font_size=18][bgcolor=#{new Color(chip.Color, chip.Custom ? 0.1f : 0.2f).ToHtml()}][color=#{chip.Color.ToHtml(false)}]"
         + $"\u00a0{Escape(chip.Text)}\u00a0[/color][/bgcolor][/font_size]";
 }

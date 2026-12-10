@@ -702,10 +702,10 @@ static class CategoryList
         header.SetMeta(CategoryMeta, category?.Name ?? "");
         var titleLabel = header.GetNode<Label>("Title");
         var countLabel = header.GetNode<Label>("Count");
-        // Our (smaller-text) views: a shorter header.
-        header.CustomMinimumSize = new Vector2(0, 36);
+        // Our (smaller-text) views: a shorter header (room for a compact button).
+        header.CustomMinimumSize = new Vector2(0, 42);
         titleLabel.AddThemeFontSizeOverride("font_size", 18);
-        countLabel.AddThemeFontSizeOverride("font_size", 15);
+        countLabel.AddThemeFontSizeOverride("font_size", Look.Smallest);
         // The scene's Kreon, or the game's font for its language (ModEntry.Font).
         var fonts = HeaderFonts;
         titleLabel.AddThemeFontOverride("font", fonts.Bold);
@@ -1117,7 +1117,7 @@ static class CategoryList
         // keeps the old name.
         var warning = new Label { Name = "NameWarning", HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
         warning.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
-        warning.AddThemeFontSizeOverride("font_size", 15);
+        warning.AddThemeFontSizeOverride("font_size", Look.Smallest);
         warning.AddThemeColorOverride("font_color", new Color(1f, 0.5f, 0.44f));
         edit.AddChild(warning);
         warning.SetAnchorsPreset(Control.LayoutPreset.FullRect);

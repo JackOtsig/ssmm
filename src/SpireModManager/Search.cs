@@ -656,17 +656,16 @@ static class Search
             MaxLength = 200,
         };
         box.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
-        box.AddThemeFontSizeOverride("font_size", 16);
+        box.AddThemeFontSizeOverride("font_size", Look.Smallest);
         box.AddThemeColorOverride("font_color", Cream);
-        box.AddThemeColorOverride("font_placeholder_color", new Color(Cream, 0.45f));
-        var style = new StyleBoxFlat
+        box.AddThemeColorOverride("font_placeholder_color", new Color(Cream, 0.55f));
+        // The shared style's text box (a gold rim while typing), its padding as before.
+        foreach (var (state, focus) in new[] { ("normal", false), ("focus", true) })
         {
-            BgColor = new Color(0.0756f, 0.12084f, 0.18f, 0.6f),
-            ContentMarginLeft = 14, ContentMarginRight = 8,
-        };
-        style.SetCornerRadiusAll(4);
-        box.AddThemeStyleboxOverride("normal", style);
-        box.AddThemeStyleboxOverride("focus", style);
+            var style = (StyleBoxFlat)Look.Field(focus).Duplicate();
+            (style.ContentMarginLeft, style.ContentMarginRight, style.ContentMarginTop, style.ContentMarginBottom) = (14, 8, 0, 0);
+            box.AddThemeStyleboxOverride(state, style);
+        }
         border.AddChild(box);
         box.SetAnchorsPreset(Control.LayoutPreset.TopWide);
         box.OffsetLeft = scroll.OffsetLeft;

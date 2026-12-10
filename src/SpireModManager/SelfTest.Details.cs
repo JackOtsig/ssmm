@@ -686,8 +686,8 @@ static partial class SelfTest
             var linkSize = link.GetThemeFontSize("font_size");
             var linkText = link.GetThemeFont("font").GetStringSize(link.Text, fontSize: linkSize).X;
             var mark = LinkMark.Rect(link);
-            Check("the Workshop link: the external-link mark a small gap after its text, 11 px for its 16 px text, inside the link's own (clickable) box",
-                linkSize == 16 && mark is { } at && at.Position.X >= linkText + 2 && at.Position.X <= linkText + 6 && at.Size == new Vector2(11, 11)
+            Check("the Workshop link: the external-link mark a small gap after its text, 12 px for its 18 px text, inside the link's own (clickable) box",
+                linkSize == 18 && mark is { } at && at.Position.X >= linkText + 2 && at.Position.X <= linkText + 6 && at.Size == new Vector2(12, 12)
                 && at.End.X <= link.Size.X + 0.5f && at.Position.Y >= 0 && at.End.Y <= link.Size.Y + 0.5f
                 && link.IsInGroup(LinkMark.Group) && link.GetSignalConnectionList(CanvasItem.SignalName.Draw).Count > 0,
                 $"mark {mark} after text {linkText:0.#}, link {link.Size}");
@@ -766,24 +766,24 @@ static partial class SelfTest
                 $"{link.Uri}; mark {mark}, link {link.GetGlobalRect()}, status {status.GetGlobalRect()} (expected at {statusAt:0.#}), title {title.GetGlobalRect()}");
 
             var bbcode = head.Text;
-            var tag = LinkMark.Tag(16, "#99ccff");
+            var tag = LinkMark.Tag(18, "#99ccff");
             var changelog = bbcode.IndexOf("[url=patchnotes]", StringComparison.Ordinal);
             var tagAt = changelog < 0 ? -1 : bbcode.IndexOf(tag, changelog, StringComparison.Ordinal);
-            Check("Changelog: the external-link mark right after its text, inside its link and its colour, 11 px for the head's 16 px text",
+            Check("Changelog: the external-link mark right after its text, inside its link and its colour, 12 px for the head's 18 px text",
                 tagAt >= 0 && bbcode[..tagAt].EndsWith("[url=patchnotes][color=#99ccff]Changelog") && bbcode[(tagAt + tag.Length)..].StartsWith("[/color][/url]")
-                && head.GetThemeFontSize("normal_font_size") == 16 && LinkMark.Size(16) == 11, bbcode);
-            // The [img] finds the mark by its path, and shows it: a line of just the mark is as wide as the gap and 11 px.
+                && head.GetThemeFontSize("normal_font_size") == 18 && LinkMark.Size(18) == 12, bbcode);
+            // The [img] finds the mark by its path, and shows it: a line of just the mark is as wide as the gap and 12 px.
             var probe = new RichTextLabel { BbcodeEnabled = true, FitContent = true, AutowrapMode = TextServer.AutowrapMode.Off, Text = tag };
-            Hover.Fonts(probe, 16);
+            Hover.Fonts(probe, 18);
             info.AddChild(probe);
-            var gapOnly = probe.GetThemeFont("normal_font").GetStringSize("\u00a0", fontSize: 16).X;
+            var gapOnly = probe.GetThemeFont("normal_font").GetStringSize("\u00a0", fontSize: 18).X;
             var probeWidth = probe.GetContentWidth();
             info.RemoveChild(probe);
             probe.QueueFree();
-            Check("Changelog's mark: its [img] path loads the mark itself, which shows 11 px wide after the gap",
-                ModEntry.Load<Texture2D>(Icons.ExternalLink(11).ResourcePath)?.GetInstanceId() == Icons.ExternalLink(11).GetInstanceId()
-                && Icons.ExternalLink(11).GetSize() == new Vector2(11, 11) && Math.Abs(probeWidth - (gapOnly + 11)) <= 1,
-                $"path {Icons.ExternalLink(11).ResourcePath}, a line of it {probeWidth} wide (gap {gapOnly:0.#})");
+            Check("Changelog's mark: its [img] path loads the mark itself, which shows 12 px wide after the gap",
+                ModEntry.Load<Texture2D>(Icons.ExternalLink(12).ResourcePath)?.GetInstanceId() == Icons.ExternalLink(12).GetInstanceId()
+                && Icons.ExternalLink(12).GetSize() == new Vector2(12, 12) && Math.Abs(probeWidth - (gapOnly + 12)) <= 1,
+                $"path {Icons.ExternalLink(12).ResourcePath}, a line of it {probeWidth} wide (gap {gapOnly:0.#})");
             Check("Changelog still opens the mod's change notes: the head's link is still patchnotes, its click still handled",
                 bbcode.Split("[url=patchnotes]").Length == 2 && head.GetSignalConnectionList(RichTextLabel.SignalName.MetaClicked).Count > 0
                 && head.MouseFilter != Control.MouseFilterEnum.Ignore);

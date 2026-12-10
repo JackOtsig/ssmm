@@ -17,7 +17,7 @@ sealed class TagSuggestions
     static readonly Color Gold = new(0.937f, 0.784f, 0.318f);
 
     // MenuPanel's look: its panel, and its rows (lit like a hovered item), a little tighter.
-    static readonly StyleBoxFlat PanelBox = MakePanelBox(), Unlit = RowBox(Colors.Transparent), Lit = RowBox(new Color(0.2f, 0.32f, 0.42f));
+    static readonly StyleBoxFlat PanelBox = MakePanelBox(), Unlit = RowBox(Colors.Transparent), Lit = RowBox(new Color(Sts2Ui.Ui.Blue, 0.25f));
 
     static TagSuggestions? _open; // the one showing its list (one box has focus at a time)
 
@@ -134,7 +134,7 @@ sealed class TagSuggestions
             // the list widens for it under a narrow box.
             var heading = new Label { Name = "Heading", Text = Menus.Text("SPIRE_MOD_MANAGER.TAG_SUGGESTIONS_HEADING"), MouseFilter = Control.MouseFilterEnum.Ignore };
             heading.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
-            heading.AddThemeFontSizeOverride("font_size", 14);
+            heading.AddThemeFontSizeOverride("font_size", Look.Smallest);
             heading.AddThemeColorOverride("font_color", new Color(Cream, 0.6f));
             var headingBox = new MarginContainer { Name = "HeadingBox", MouseFilter = Control.MouseFilterEnum.Ignore };
             headingBox.AddThemeConstantOverride("margin_left", 10);
@@ -258,15 +258,7 @@ sealed class TagSuggestions
 
     static StyleBoxFlat MakePanelBox()
     {
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.0756f, 0.12084f, 0.18f, 0.98f), BorderColor = new Color(Gold, 0.6f),
-            ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 6, ContentMarginBottom = 6,
-            ShadowColor = new Color(0, 0, 0, 0.4f), ShadowSize = 8,
-        };
-        style.SetBorderWidthAll(2);
-        style.SetCornerRadiusAll(6);
-        return style;
+        return Look.Popup(6); // the shared style's slate
     }
 
     static StyleBoxFlat RowBox(Color color)

@@ -2154,11 +2154,11 @@ static partial class SelfTest
             var unlike = new[] { pencil, button, line, tag, tagText, note, author }
                 .SelectMany((part, i) => part == null ? [$"part {i} missing"] : UnlikeOverrides(sample, part)).ToList();
             Check("300 made-up rows: the pencil, a button, the line, a tag and its text, the note and the author styled as their overrides did "
-                + "(every theme item of their kind), at the old sizes (18, 16, 12, 13, 13; gap 6)", unlike.Count == 0
+                + "(every theme item of their kind), at the page's sizes (18 each; gap 6)", unlike.Count == 0
                 && pencil?.GetThemeFontSize("font_size") == 18 && pencil.GetThemeStylebox("normal") is StyleBoxEmpty
                 && button?.GetThemeFontSize("font_size") == Menus.SmallSize && button.GetThemeStylebox("normal") is not StyleBoxFlat
-                && tagText?.GetThemeFontSize("font_size") == 12 && note?.GetThemeFontSize("normal_font_size") == 13
-                && author?.GetThemeFontSize("font_size") == 13 && line?.GetThemeConstant("separation") == 6, string.Join("; ", unlike.Take(6)));
+                && tagText?.GetThemeFontSize("font_size") == Look.Smallest && note?.GetThemeFontSize("normal_font_size") == Look.Smallest
+                && author?.GetThemeFontSize("font_size") == Look.Smallest && line?.GetThemeConstant("separation") == 6, string.Join("; ", unlike.Take(6)));
             // The old overrides' own values, written out here, so a look changed by mistake (a colour, a font, a box)
             // shows: UnlikeOverrides compares each part with its new look only.
             var (kreon, cream, gold) = (ModEntry.Font("res://themes/kreon_regular_shared.tres"), new Color(1, 0.964706f, 0.886275f), new Color(0.937f, 0.784f, 0.318f));

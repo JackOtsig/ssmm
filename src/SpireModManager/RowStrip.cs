@@ -23,7 +23,7 @@ static class RowStrip
         EdgePath = EdgeName, NeedsPath = NeedsName, AuthorPath = AuthorName, SpacerPath = SpacerName, MorePath = MoreName;
     static readonly StringName Separation = "separation", NormalFont = "normal_font", NormalFontSize = "normal_font_size";
     static readonly StringName Faint = "SpireModManagerFaint"; // "and 3 more"'s look (Look)
-    const float Height = 20;
+    const float Height = 24; // one line of 18 px text
     const float TitleGap = 4; // more room between the title and the line under it
     const float RightMargin = 84; // from the row's right edge: clear of the (smaller, moved) tickbox and the pencil
     const float LoadOrderMargin = 20; // Load Order has no tickbox
@@ -32,7 +32,7 @@ static class RowStrip
     // px, a row's category button at most (CategoryList.StripActions): about a quarter of the row, so the line under the
     // title keeps most of it for the tags, the note and the author (a long name's button took two thirds of the row)
     public const float CategoryMax = 240;
-    const int LabelSize = 13; // the author's and "and 3 more"'s text
+    const int LabelSize = SpireModManager.Look.Smallest; // the note's, the author's and "and 3 more"'s text
     static readonly Color NoteColor = new(0.937f, 0.784f, 0.318f, 0.75f), AuthorColor = new(1, 0.964706f, 0.886275f, 0.45f);
     const string FaintHex = "#fff6e280"; // "and 3 more": fainter than the author
 
@@ -212,7 +212,7 @@ static class RowStrip
         var theme = new Theme();
         theme.SetConstant("separation", "HBoxContainer", 6);
         theme.SetFont("normal_font", "RichTextLabel", font);
-        theme.SetFontSize("normal_font_size", "RichTextLabel", 13);
+        theme.SetFontSize("normal_font_size", "RichTextLabel", LabelSize);
         theme.SetColor("default_color", "RichTextLabel", NoteColor);
         theme.SetFont("font", "Label", font);
         theme.SetFontSize("font_size", "Label", LabelSize);

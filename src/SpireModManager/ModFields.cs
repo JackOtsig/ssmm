@@ -69,7 +69,7 @@ sealed class ModField
                 Name = "Mixed", VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Pass, Visible = false,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = 100,
             };
-            Style(mixed, "res://themes/kreon_regular_shared.tres", 15, Warning);
+            Style(mixed, "res://themes/kreon_regular_shared.tres", SpireModManager.Look.Smallest, Warning);
             term.AddChild(mixed);
             // Cut short (Save and Cancel take the line's end while editing): the whole of it in the plain tooltip.
             Hover.Watch(mixed, "SpireModManagerFullText", () => Menus.WholeText(mixed) is var whole && whole != mixed.Text
@@ -111,7 +111,8 @@ sealed class ModField
         _box = kind == Kind.Notes
             ? new TextEdit { Name = "Box", WrapMode = TextEdit.LineWrappingMode.Boundary, CustomMinimumSize = new Vector2(0, 4 * 24 + 14), ScrollFitContentHeight = false }
             : new LineEdit { Name = "Box", MaxLength = kind == Kind.Alias ? 80 : 200, CustomMinimumSize = new Vector2(0, 34) };
-        Style(_box, "res://themes/kreon_regular_shared.tres", kind == Kind.Notes ? 16 : 18, Cream); // notes a little smaller: they run longer
+        // Tags a size up: their pills draw a little smaller than the box's text (TagPills.Smaller), and no text on the page is under 18.
+        Style(_box, "res://themes/kreon_regular_shared.tres", kind == Kind.Tags ? SpireModManager.Look.Smallest + TagPills.Smaller : SpireModManager.Look.Smallest, Cream);
         _box.AddThemeColorOverride("font_placeholder_color", new Color(Cream, 0.35f));
         Hoverable(_box, "normal");
         _box.AddThemeStyleboxOverride("focus", Look(Shade.Active));
@@ -134,7 +135,7 @@ sealed class ModField
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand,
             };
             Hover.Tip(clear, Menus.Text("SPIRE_MOD_MANAGER.CLEAR"));
-            clear.AddThemeFontSizeOverride("font_size", 14);
+            clear.AddThemeFontSizeOverride("font_size", SpireModManager.Look.Smallest);
             clear.AddThemeColorOverride("font_color", new Color(Cream, 0.55f));
             clear.AddThemeColorOverride("font_hover_color", Cream);
             notes.AddChild(clear);
@@ -407,21 +408,14 @@ sealed class ModField
 
     public enum Shade { Rest, Hover, Active }
 
-    // The box behind a value: darker than the panel at rest, lighter under the mouse, darker while editing, with the
-    // same padding throughout (also the panel's category picker).
+    // The box behind a value, the shared style's text box (also the panel's category picker): at rest its muted rim,
+    // under the mouse a lighter fill and a cream rim, while editing its gold rim; the same padding throughout.
     public static StyleBoxFlat Look(Shade shade)
     {
-        var style = new StyleBoxFlat
-        {
-            BgColor = shade switch
-            {
-                Shade.Hover => new Color(0.16f, 0.22f, 0.29f, 0.6f),
-                Shade.Active => new Color(0.01f, 0.025f, 0.04f, 0.8f),
-                _ => new Color(0.01f, 0.025f, 0.04f, 0.4f),
-            },
-            ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 6, ContentMarginBottom = 6,
-        };
-        style.SetCornerRadiusAll(4);
+        var style = (StyleBoxFlat)SpireModManager.Look.Field(focus: shade == Shade.Active).Duplicate();
+        if (shade == Shade.Hover)
+            (style.BgColor, style.BorderColor) = (new Color(1, 1, 1, 0.08f), new Color(Sts2Ui.Ui.Cream, 0.6f));
+        (style.ContentMarginLeft, style.ContentMarginRight, style.ContentMarginTop, style.ContentMarginBottom) = (10, 10, 6, 6);
         return style;
     }
 

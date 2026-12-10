@@ -33,7 +33,7 @@ static class FindBar
             foreach (var (label, alpha) in new[] { (count, 0.75f), (pip, 0.45f) })
             {
                 label.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
-                label.AddThemeFontSizeOverride("font_size", 15);
+                label.AddThemeFontSizeOverride("font_size", Look.Smallest);
                 label.AddThemeColorOverride("font_color", new Color(Cream, alpha));
                 bar.AddChild(label);
             }

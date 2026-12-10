@@ -78,15 +78,7 @@ static class MenuPanel
             layer.AddChild(catcher);
 
             var panel = new PanelContainer { Name = "Panel" };
-            var style = new StyleBoxFlat
-            {
-                BgColor = new Color(0.0756f, 0.12084f, 0.18f, 0.98f), BorderColor = new Color(Gold, 0.6f),
-                ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 8, ContentMarginBottom = 8,
-                ShadowColor = new Color(0, 0, 0, 0.4f), ShadowSize = 8,
-            };
-            style.SetBorderWidthAll(2);
-            style.SetCornerRadiusAll(6);
-            panel.AddThemeStyleboxOverride("panel", style);
+            panel.AddThemeStyleboxOverride("panel", Look.Popup(8)); // the shared style's slate
             catcher.AddChild(panel);
 
             var columns = new HBoxContainer { Name = "Columns" };
@@ -345,7 +337,7 @@ static class MenuPanel
             box.AddToGroup(HeadingGroup);
             box.SetMeta("label", text);
             var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
-            Style(label, "res://themes/kreon_bold_shared.tres", 16, Gold);
+            Style(label, "res://themes/kreon_bold_shared.tres", Look.Smallest, Gold);
             var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             margin.AddThemeConstantOverride("margin_left", 12);
             margin.AddThemeConstantOverride("margin_top", 4);
@@ -390,7 +382,7 @@ static class MenuPanel
                 CustomMinimumSize = new Vector2(18, 0), HorizontalAlignment = HorizontalAlignment.Center,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            Style(mark, "res://themes/kreon_regular_shared.tres", 15, item.Checked ? Gold : new Color(Cream, 0.35f));
+            Style(mark, "res://themes/kreon_regular_shared.tres", Look.Smallest, item.Checked ? Gold : new Color(Cream, 0.35f));
             line.AddChild(mark);
         }
         if (item.Icon is { } icon)
@@ -415,7 +407,7 @@ static class MenuPanel
         if (item.Detail is { Length: > 0 } detail)
         {
             var dim = new Label { Text = detail, MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
-            Style(dim, "res://themes/kreon_regular_shared.tres", 15, new Color(Cream, 0.5f));
+            Style(dim, "res://themes/kreon_regular_shared.tres", Look.Smallest, new Color(Cream, 0.5f));
             line.AddChild(new Control { CustomMinimumSize = new Vector2(16, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
             line.AddChild(dim);
         }

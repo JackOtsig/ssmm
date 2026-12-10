@@ -10,7 +10,7 @@ namespace SpireModManager;
 // greyed, and soft blue for Workshop mods. Vanilla View: the game's.
 static class RowTitles
 {
-    const int OriginalNameSize = 16;
+    const int OriginalNameSize = SpireModManager.Look.Smallest;
     const float TitleShift = 18; // room before the title in our views (the notepad sits there)
     static readonly StringName ShiftMeta = "spire_mod_manager_title_shift";
     static readonly StringName FocusMeta = "spire_mod_manager_game_focus"; // the row's focus mode as the game's scene made it

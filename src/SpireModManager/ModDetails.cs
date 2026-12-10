@@ -36,7 +36,7 @@ static class ModDetails
     const string Quiet = "#fff6e299"; // no value to show (an unknown author, no description): subtle, so it doesn't read as one
     const string Bullet = "[color=#fff6e280]•[/color]"; // between facts on one line: dim
     const int VersionSize = 20;
-    const int HeadSize = 16; // the head's text
+    const int HeadSize = Look.Smallest; // the head's text
     const int TitleMinSize = 24; // a long name shrinks this far (from Layout's 32), then is cut short
 
     // Along the inside of the panel's bottom edge, whatever its size.
@@ -933,7 +933,7 @@ static class ModDetails
         line.AddThemeConstantOverride("separation", 8);
         var link = new LinkButton { Name = LinkName, FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
         link.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
-        link.AddThemeFontSizeOverride("font_size", 16);
+        link.AddThemeFontSizeOverride("font_size", Look.Smallest);
         link.AddThemeColorOverride("font_color", new Color(0.6f, 0.8f, 1f));
         link.AddThemeColorOverride("font_hover_color", new Color(0.8f, 0.9f, 1f));
         link.AddThemeColorOverride("font_disabled_color", new Color(Cream, 0.6f));
@@ -949,10 +949,10 @@ static class ModDetails
         words.AddThemeConstantOverride("separation", 8);
         raised.AddChild(words);
         var dot = new Label { Name = "Dot", Text = "·", MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
-        Style(dot, "res://themes/kreon_regular_shared.tres", 16, new Color(Cream, 0.4f));
+        Style(dot, "res://themes/kreon_regular_shared.tres", Look.Smallest, new Color(Cream, 0.4f));
         words.AddChild(dot);
         var status = new Label { Name = "Status", MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
-        Style(status, "res://themes/kreon_regular_shared.tres", 16, Cream);
+        Style(status, "res://themes/kreon_regular_shared.tres", Look.Smallest, Cream);
         words.AddChild(status);
         line.AddChild(raised);
         container.AddChild(line);
@@ -1088,7 +1088,7 @@ static class ModDetails
     static Label AddOthersLine(Control body)
     {
         var line = new Label { Name = OthersName, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-        Style(line, "res://themes/kreon_regular_shared.tres", 15, new Color(1, 0.964706f, 0.886275f, 0.6f));
+        Style(line, "res://themes/kreon_regular_shared.tres", Look.Smallest, new Color(1, 0.964706f, 0.886275f, 0.6f));
         body.AddChild(line);
         return line;
     }

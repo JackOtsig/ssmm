@@ -6,12 +6,13 @@ namespace SpireModManager;
 // The main list's page bar under the search box: Enable all / Disable all (on the mods shown, one undo step), the
 // Show: choice (ListFilter), and Expand all / Collapse all. With two or more mods picked, it acts on them: their count
 // on a chip that lets go of them, and Enable selected / Disable selected. With no categories yet, a hint below says
-// how to add one.
+// how to add one. Two lines: the count and the buttons, then Show: (in the shared style's 18 px cloth buttons the
+// whole bar is wider than the list).
 static class PageBar
 {
     public const string Name = "SpireModManagerPageBar", HintName = "SpireModManagerCategoryHint";
-    public const float Height = 28;
-    const float HintHeight = 22;
+    public const float Height = 80; // two lines of compact buttons
+    const float HintHeight = 24;
 
     public static void Update(Control content, Control border, List<NModMenuRow> rows)
     {
@@ -42,8 +43,11 @@ static class PageBar
         var anyCollapsed = categories.Any(c => c.Collapsed) || Store.Data.UncategorizedCollapsed;
         var anyOpen = categories.Any(c => !c.Collapsed) || !Store.Data.UncategorizedCollapsed;
 
-        var bar = new HBoxContainer { Name = Name, MouseFilter = Control.MouseFilterEnum.Ignore };
-        bar.AddThemeConstantOverride("separation", 8);
+        var bar = new VBoxContainer { Name = Name, MouseFilter = Control.MouseFilterEnum.Ignore };
+        bar.AddThemeConstantOverride("separation", 4);
+        var top = new HBoxContainer { Name = "Actions", MouseFilter = Control.MouseFilterEnum.Ignore };
+        top.AddThemeConstantOverride("separation", 8);
+        bar.AddChild(top);
         // A search's matches are counted as such, whatever the choice (both apply); the choice's rows by its name.
         var scopeKey = picked ? "SPIRE_MOD_MANAGER.PAGE_SELECTED" : filter.Length > 0 ? "SPIRE_MOD_MANAGER.PAGE_MATCHES" : choice switch
         {
@@ -58,9 +62,9 @@ static class PageBar
             Text = Menus.Format(scopeKey, ("count", Menus.Number(shown.Count))),
         };
         Quiet(scope);
-        bar.AddChild(picked ? Chip(content, scope) : scope);
-        bar.AddChild(Menus.InlineButtons(CategoryList.OnOffItems(content, shown, selected: picked), "OnOff"));
-        bar.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
+        top.AddChild(picked ? Chip(content, scope) : scope);
+        top.AddChild(Menus.InlineButtons(CategoryList.OnOffItems(content, shown, selected: picked), "OnOff"));
+        top.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
 
         // "Show:" and its choices, the chosen one lit, each with how many mods it's for (the search applies, as to the
         // count before Enable all); a little apart from the folding buttons after them.
@@ -91,14 +95,13 @@ static class PageBar
             show.AddChild(button);
             choices.Add((button, Menus.Text(key)));
         }
-        show.AddChild(new Control { CustomMinimumSize = new Vector2(6, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
         bar.AddChild(show);
-        bar.AddChild(Menus.InlineButtons([
+        top.AddChild(Menus.InlineButtons([
             new(Menus.Text("SPIRE_MOD_MANAGER.EXPAND_ALL"), () => Fold(false), Disabled: !anyCollapsed || filter.Length > 0),
             new(Menus.Text("SPIRE_MOD_MANAGER.COLLAPSE_ALL"), () => Fold(true), Disabled: !anyOpen || filter.Length > 0),
         ], "Folding"));
         foreach (var (group, names) in new[] { ("OnOff", new[] { "EnableAllButton", "DisableAllButton" }), ("Folding", ["ExpandAllButton", "CollapseAllButton"]) })
-            foreach (var (button, name) in bar.GetNode(group).GetChildren().OfType<Button>().Zip(names))
+            foreach (var (button, name) in top.GetNode(group).GetChildren().OfType<Button>().Zip(names))
                 button.Name = name;
 
         border.AddChild(bar);
@@ -186,7 +189,7 @@ static class PageBar
     static void Quiet(Label label)
     {
         label.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
-        label.AddThemeFontSizeOverride("font_size", 15);
+        label.AddThemeFontSizeOverride("font_size", Look.Smallest);
         label.AddThemeColorOverride("font_color", Cream with { A = 0.55f });
     }
 }

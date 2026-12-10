@@ -171,7 +171,7 @@ static partial class SelfTest
             _page = screen; // what Step puts back after a test that throws
             // The page as first drawn, in the frame it opened. The stable game's scene holds a placeholder row (no mod),
             // freed only at the frame's end; counting it made the list one mod longer until the next redraw.
-            var firstCount = screen.FindChild(PageBar.Name, true, false)?.GetNodeOrNull<Label>("Scope")?.Text;
+            var firstCount = (screen.FindChild(PageBar.Name, true, false)?.FindChild("Scope", true, false) as Label)?.Text; // the bar's first line holds it
             var firstUncategorized = UncategorizedCount(screen.GetNode<Control>("%ModsScrollContainer/Mask/Content"));
             await Wait(menu, 2);
             var content = screen.GetNode<Control>("%ModsScrollContainer/Mask/Content");

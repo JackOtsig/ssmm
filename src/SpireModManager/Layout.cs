@@ -310,12 +310,10 @@ static class Layout
     {
         var label = new Label
         {
-            Name = "SpireModManagerViewTitle", Text = Menus.Text("SPIRE_MOD_MANAGER.LOAD_ORDER"), Size = new Vector2(500, 40),
+            Name = "SpireModManagerViewTitle", Text = Menus.Text("SPIRE_MOD_MANAGER.LOAD_ORDER"), Size = new Vector2(500, 44),
             HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore,
+            Theme = Sts2Ui.Ui.Theme, ThemeTypeVariation = "Sts2Title", // the style's gold title
         };
-        label.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_bold_shared.tres"));
-        label.AddThemeFontSizeOverride("font_size", 26);
-        label.AddThemeColorOverride("font_color", new Color(0.937f, 0.784f, 0.318f));
         screen.AddChild(label);
         return label;
     }
@@ -592,8 +590,9 @@ static class Layout
         (control.OffsetLeft, control.OffsetTop, control.OffsetRight, control.OffsetBottom) = (box.X, box.Y, box.Z, box.W);
     }
 
-    // Our views' panels (the list's and the info panel's): plain and dark, the page showing through.
-    public static readonly Color PanelColor = new(0.03f, 0.05f, 0.08f, 0.55f);
+    // Our views' panels (the list's and the info panel's): the shared style's lighter inner panel (Look.Inner), dark,
+    // the page showing through, with a muted rim.
+    public static readonly Color PanelColor = Look.Inner().BgColor;
 
     static void PanelStyle(Control panel)
     {
@@ -604,9 +603,7 @@ static class Layout
             panel.AddThemeStyleboxOverride("panel", (StyleBox)panel.GetMeta(StyleMeta));
             return;
         }
-        var plain = new StyleBoxFlat { BgColor = PanelColor };
-        plain.SetCornerRadiusAll(6);
-        panel.AddThemeStyleboxOverride("panel", plain);
+        panel.AddThemeStyleboxOverride("panel", Look.Inner());
     }
 
     // Our size in our views; the scene's (saved the first time) in Vanilla View.

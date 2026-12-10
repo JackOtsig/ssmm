@@ -29,7 +29,7 @@ static class BannerBar
             MouseFilter = card == null ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Pass,
         };
         text.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
-        text.AddThemeFontSizeOverride("font_size", 16);
+        text.AddThemeFontSizeOverride("font_size", Look.Smallest);
         text.AddThemeColorOverride("font_color", Look.Cream);
         line.AddChild(text);
         // Hovering the text: its card at once, under the banner from the text's left edge. (A redraw makes a new banner,

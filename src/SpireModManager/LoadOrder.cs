@@ -14,7 +14,7 @@ static class LoadOrder
     const string HandleName = "SpireModManagerHandle";
     const string NumberName = "SpireModManagerNumber";
     const string WasName = "SpireModManagerWas";
-    const float WasWidth = 44; // "12 →", kept for every row so the numbers line up
+    const float WasWidth = 52; // "12 →", kept for every row so the numbers line up
     const float HandleWidth = 84 + WasWidth; // the row title shifts right by this much in this view
     const float LinkGutter = 18; // left strip for the dependency lines
     const float LinkRadius = 5; // their rounded corners (the rows' are RowTitles.CornerRadius)
@@ -483,7 +483,7 @@ static class LoadOrder
                 VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore,
             };
             hint.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_regular_shared.tres"));
-            hint.AddThemeFontSizeOverride("font_size", 15);
+            hint.AddThemeFontSizeOverride("font_size", Look.Smallest);
             hint.AddThemeColorOverride("font_color", new Color(1, 0.964706f, 0.886275f, 0.55f));
             border.AddChild(hint);
             hint.AnchorLeft = hint.AnchorRight = 1;
@@ -1134,7 +1134,7 @@ static class LoadOrder
             MouseFilter = Control.MouseFilterEnum.Ignore, AnchorBottom = 1, OffsetLeft = LinkGutter + 30, OffsetRight = LinkGutter + 30 + WasWidth,
         };
         wasLabel.AddThemeColorOverride("font_color", new Color(Gold, 0.4f));
-        wasLabel.AddThemeFontSizeOverride("font_size", 15);
+        wasLabel.AddThemeFontSizeOverride("font_size", Look.Smallest);
         row.AddChild(wasLabel);
         number = new Label
         {

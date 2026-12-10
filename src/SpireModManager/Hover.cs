@@ -225,25 +225,18 @@ static class Hover
         _shown = layer;
         var plain = timing is Timing.Slow or Timing.Plain;
         var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        var style = plain
-            ? new StyleBoxFlat
-            {
-                // The full text of something cut short: a plain, quiet tooltip.
-                BgColor = new Color(0.1f, 0.11f, 0.13f, 0.97f), BorderColor = new Color(0.4f, 0.42f, 0.46f),
-                ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 4,
-            }
-            : new StyleBoxFlat
-            {
-                BgColor = new Color(0.05f, 0.08f, 0.12f, 0.97f), BorderColor = new Color(Gold, 0.5f),
-                ContentMarginLeft = 16, ContentMarginRight = 16, ContentMarginTop = 10, ContentMarginBottom = 10,
-                ShadowColor = new Color(0, 0, 0, 0.35f), ShadowSize = 6,
-            };
-        style.SetBorderWidthAll(1);
+        // The shared style's slate with a gold rim; the full text of something cut short (plain) a quieter, tighter one
+        // with a muted rim.
+        var style = Look.Popup(0);
+        (style.ContentMarginLeft, style.ContentMarginRight, style.ContentMarginTop, style.ContentMarginBottom) = plain ? (8, 8, 4, 4) : (16, 16, 10, 10);
+        if (plain)
+            (style.BorderColor, style.ShadowSize) = (new Color(Sts2Ui.Ui.Muted, 0.5f), 0);
+        style.SetBorderWidthAll(plain ? 1 : 2);
         style.SetCornerRadiusAll(plain ? 3 : 6);
         panel.AddThemeStyleboxOverride("panel", style);
         RichTextLabel? text = null;
         var cut = full != null && full != bbcode;
-        var shortText = cut ? $"{bbcode}\n\n[b][font_size=14][color=#fff6e280]{Menus.Text("SPIRE_MOD_MANAGER.HOLD_ALT")}[/color][/font_size][/b]" : bbcode;
+        var shortText = cut ? $"{bbcode}\n\n[b][font_size=18][color=#fff6e280]{Menus.Text("SPIRE_MOD_MANAGER.HOLD_ALT")}[/color][/font_size][/b]" : bbcode;
         if (picture != null)
         {
             // The whole picture, at most PictureMax on its longer side.

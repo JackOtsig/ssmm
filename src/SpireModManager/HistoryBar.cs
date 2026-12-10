@@ -48,14 +48,13 @@ static class HistoryBar
         // Each button with its shortcut (if any) in small text underneath.
         foreach (var (button, keys) in new[] { (undo, "SPIRE_MOD_MANAGER.UNDO_KEYS"), (redo, "SPIRE_MOD_MANAGER.REDO_KEYS"), (revert, null) })
         {
-            button.AddThemeFontSizeOverride("font_size", 17);
             var column = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
             column.AddThemeConstantOverride("separation", 0);
             column.AddChild(button);
             // Cut to fit (with ".." if it must be), so its column is as wide as the button, not as the hint (FitHint).
             var hint = new Label { Name = "Keys", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
             Menus.CutToFit(hint, keys == null ? " " : Menus.Text(keys));
-            Style(hint, 13, new Color(Cream, 0.5f));
+            Style(hint, Look.Smallest, new Color(Cream, 0.5f));
             column.AddChild(hint);
             bar.AddChild(column);
             FitHint(hint, button);
@@ -296,7 +295,7 @@ static class HistoryBar
             var state = Menus.Text(ticked && Copies.Loads(mod) ? "SPIRE_MOD_MANAGER.INSTALLED_ON"
                 : ticked && Copies.Loses(mod) ? "SPIRE_MOD_MANAGER.INSTALLED_WONT_LOAD" : "SPIRE_MOD_MANAGER.INSTALLED_OFF");
             entries.Add(new Entry("installed", Menus.Format("SPIRE_MOD_MANAGER.CHANGE_INSTALLED", ("mod", Name(mod)), ("state", state)),
-                $"{Link(Copies.LinkKey(mod), Name(mod))}\n        [color={Dim}][font_size=15]{Escape(state)}[/font_size][/color]")); // a new copy: itself, not the copy that holds the id
+                $"{Link(Copies.LinkKey(mod), Name(mod))}\n        [color={Dim}][font_size=18]{Escape(state)}[/font_size][/color]")); // a new copy: itself, not the copy that holds the id
         }
         foreach (var (mod, before, after) in Moves())
             entries.Add(new Entry("order", Menus.Format("SPIRE_MOD_MANAGER.CHANGE_MOVED", ("mod", Name(mod) + Copies.Which(mod)), ("from", before.ToString()), ("to", after.ToString())),
@@ -391,7 +390,7 @@ static class HistoryBar
         var title = new Label { Text = Menus.Text("SPIRE_MOD_MANAGER.CHANGES_TITLE"), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         title.AddThemeFontOverride("font", ModEntry.Font("res://themes/kreon_bold_shared.tres"));
         title.AddThemeFontSizeOverride("font_size", 30);
-        title.AddThemeColorOverride("font_color", Cream);
+        title.AddThemeColorOverride("font_color", Sts2Ui.Ui.TitleColor); // the shared style's gold title
         // FillList titles it for the list it shows; a long profile name (in the unsaved list's title) wraps.
         (title.Name, title.AutowrapMode) = ("Title", TextServer.AutowrapMode.WordSmart);
         head.AddChild(title);
@@ -401,7 +400,7 @@ static class HistoryBar
         view.AddChild(head);
 
         var hint = new Label { Name = "Hint", Text = Menus.Text("SPIRE_MOD_MANAGER.CHANGES_OPEN_HINT") };
-        Style(hint, 15, new Color(Cream, 0.5f));
+        Style(hint, Look.Smallest, new Color(Cream, 0.5f));
         view.AddChild(hint);
 
         // A mod's name opens it in the panel, with Back to return here.
@@ -660,8 +659,9 @@ static class HistoryBar
     static string Escape(string text) => text.Replace("[", "[lb]");
 
     // A shortcut under its button: centred, no wider than the button less a little each side (in a wider font, two side
-    // by side ran together), and smaller to fit down to HintSmallest; its line keeps its height.
-    public const int HintInset = 4, HintSmallest = 9;
+    // by side ran together), and smaller to fit down to HintSmallest (the page's smallest text), then cut; its line keeps
+    // its height.
+    public const int HintInset = 4, HintSmallest = Look.Smallest;
     static void FitHint(Label hint, Control button)
     {
         var room = button.GetCombinedMinimumSize().X - 2 * HintInset;
