@@ -126,9 +126,11 @@ foreach (var key in (eng ?? []).Where(k => !used.Contains(k)).Order())
 // Game resources: only ModEntry.Load (and Font, through it) loads them, so one a game update moves gives a
 // stand-in and the self-test's list of missing ones, not a crash. A direct load works until then, so no in-game
 // check can see it. Comment lines don't count.
+// Sts2Ui.cs is a copy of the other mods' shared style file and has to stay identical to it, so it keeps their rules, not ours.
+static bool Vendored(string path) => Path.GetFileName(path) == "Sts2Ui.cs";
 var directLoad = new Regex(@"\b(ResourceLoader\.Load\w*|GD\.Load)\b");
 var direct = new List<string>();
-foreach (var (path, source) in sources)
+foreach (var (path, source) in sources.Where(s => !Vendored(s.Key)))
 {
     var lines = source.Split('\n');
     for (var i = 0; i < lines.Length; i++)
@@ -243,7 +245,7 @@ var sample = Forgiving(""""
 Check("the null-forgiving scan finds the sample's (lines 1 5 7 8 9 10)", sample.SequenceEqual([1, 5, 7, 8, 9, 10]), "lines " + string.Join(" ", sample));
 var scripts = Files("tools", "*.cs").Concat(Files("workshop", "*.cs")).Append(Path.Combine(root, "build.cs")).Where(File.Exists);
 var asserted = new List<string>();
-foreach (var (path, source) in sources.Concat(scripts.ToDictionary(f => f, File.ReadAllText)))
+foreach (var (path, source) in sources.Where(s => !Vendored(s.Key)).Concat(scripts.ToDictionary(f => f, File.ReadAllText)))
     asserted.AddRange(Forgiving(source).Select(line => $"{Name(path)}:{line}"));
 Check("no null-forgiving ! (narrow instead: `is { } x`, `is not { } x` then return or continue, or a checked local)", asserted.Count == 0, List(asserted));
 
