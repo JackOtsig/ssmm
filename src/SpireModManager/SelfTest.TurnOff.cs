@@ -470,9 +470,9 @@ static partial class SelfTest
             + (shown.Link is { } link ? LaunchGuard.Said(link, plain: true) : "no link");
         var code = Plain(Crash(Blamed(Culprits.Why.Code, "SmmTestFixes")));
         Check("the crash culprit's dialog: the game's message first, then that Test Fixes stopped the start (its code), that it can be turned off; "
-            + "\"Disable Test Fixes and restart\" and Quit, no link",
+            + "\"Disable Test Fixes and Restart\" and Quit, no link",
             code.Body.StartsWith(LaunchGuard.GamesMessage(plain: true)) && code.Body.Contains("An error while loading Test Fixes has prevented the game from starting.")
-            && code.Body.Contains("SSMM can disable Test Fixes and restart the game.") && Said(code) == "Disable Test Fixes and restart | no link",
+            && code.Body.Contains("SSMM can disable Test Fixes and restart the game.") && Said(code) == "Disable Test Fixes and Restart | no link",
             $"{code.Body} || {Said(code)}");
         // Each rule's own line
         (Culprits.Culprit Culprit, string Says)[] lines =
@@ -491,11 +491,11 @@ static partial class SelfTest
         var group = Plain(Crash(Blamed(Culprits.Why.Stale, "SmmTestUi", "SmmTestContent")));
         var updated = Plain(Crash(Blamed(Culprits.Why.UpdatedMany, "SmmTestUi", "SmmTestContent") with
             { Updates = [new(LaunchGuard.Kind.Updated, "SmmTestUi", "1.0", "1.1"), new(LaunchGuard.Kind.Updated, "SmmTestContent", "1.0", "1.2")] }, Offer((LaunchGuard.Kind.New, "SmmTestRetired"))));
-        Check("the crash culprit's dialog: a line for each rule; a probe group and several updated mods named a line each, with \"Disable 2 mods and restart\" "
+        Check("the crash culprit's dialog: a line for each rule; a probe group and several updated mods named a line each, with \"Disable 2 Mods and Restart\" "
             + "(no Restore beside updated mods)",
             wrongLines.Count == 0 && group.Body.Contains("Errors while loading these mods have prevented the game from starting, and may be due to a recent game update:") && group.Body.Contains("  •  Test UI\n  •  Test Content")
-            && group.Body.Contains("SSMM can disable them") && Said(group) == "Disable 2 mods and restart | no link"
-            && updated.Body.Contains("Test UI (updated: 1.0 → 1.1)") && Said(updated) == "Disable 2 mods and restart | no link",
+            && group.Body.Contains("SSMM can disable them") && Said(group) == "Disable 2 Mods and Restart | no link"
+            && updated.Body.Contains("Test UI (updated: 1.0 → 1.1)") && Said(updated) == "Disable 2 Mods and Restart | no link",
             $"{string.Join(" || ", wrongLines)} || {group.Body} || {updated.Body} || {Said(updated)}");
 
         // Mod Doctor's box: under our line when it names the same mod; after the turn-off line for its own pick, which then has
@@ -525,10 +525,10 @@ static partial class SelfTest
             library.Body.Contains("The mods that need it are disabled too: Test Content, Test UI.")
             && self.Body.Contains("The error came from SSMM itself.\n\nIt can disable itself and restart the game. To use it again, enable it on the vanilla modding page.")
             && self.Body.Contains("These mods need it and won't load until it's enabled again: Test Fixes.")
-            && Said(self) == "Disable SSMM and restart | no link"
+            && Said(self) == "Disable SSMM and Restart | no link"
             && stuck.Body.Contains("disabled Test Fixes after the last failed start, but the same copy loaded again") && Said(stuck) == "Quit alone | no link"
-            && Said(stuckRestore) == "Restore and restart | no link" && streak.Body.Contains("Disabled after the last failed start: Test UI, Test Content.")
-            && streak.Body.Contains("The game failed to start 3 times in a row.") && Said(streak) == "Disable Test Fixes and restart | Disable all mods and restart",
+            && Said(stuckRestore) == "Restore and Restart | no link" && streak.Body.Contains("Disabled after the last failed start: Test UI, Test Content.")
+            && streak.Body.Contains("The game failed to start 3 times in a row.") && Said(streak) == "Disable Test Fixes and Restart | Disable All Mods and Restart",
             $"{library.Body} || {self.Body} {Said(self)} || {stuck.Body} {Said(stuck)} | {Said(stuckRestore)} || {streak.Body} {Said(streak)}");
 
         // The Restore link's rule. The culprit updated, another mod new: none. Unchanged, another new: the link. Ours: none.
@@ -586,11 +586,11 @@ static partial class SelfTest
         PressOurs("YesButton");
         await Wait(menu, 0.3);
         var entry = TurnedOff.Entries.FirstOrDefault(e => e.Id == "SmmTestFixes");
-        Check("the crash culprit's popup: the game's message, Test Fixes named, Quit and \"Disable Test Fixes and restart\", no link, its text and the button's "
+        Check("the crash culprit's popup: the game's message, Test Fixes named, Quit and \"Disable Test Fixes and Restart\", no link, its text and the button's "
             + "fitting at a readable size; pressed, every switch of Test Fixes off, its record (Code, its switch with its copy), one plain relaunch, this "
             + "launch's record gone",
             pressed.IsCompleted && words.Contains("Notice from the game") && words.Contains("An error while loading Test Fixes has prevented the game from starting") && words.Contains("Quit")
-            && words.Contains("Disable Test Fixes and restart") && noLink && fit is { Fits: true, Size: >= ReadableText, Button: >= LaunchGuard.SmallestButtonText }
+            && words.Contains("Disable Test Fixes and Restart") && noLink && fit is { Fits: true, Size: >= ReadableText, Button: >= LaunchGuard.SmallestButtonText }
             && AllOff("SmmTestFixes") && relaunches == 1 && quits == 0
             && entry is { Why: Culprits.Why.Code, Switches: [{ On: true, Copies: ["l:SmmTestFixes"] }] } && (DateTimeOffset.Now - entry.At).TotalMinutes < 1
             && !File.Exists(pendingPath), $"{words}; {fit}; relaunches {relaunches}, quits {quits}; {entry}; record left {File.Exists(pendingPath)}");
@@ -603,9 +603,9 @@ static partial class SelfTest
         var link = ((NModalContainer.Instance?.OpenModal as Node)?.FindChild(LaunchGuard.LinkName, true, false) as LinkButton)?.Text; // the press frees it
         PressLink();
         await Wait(menu, 0.3);
-        Check("beside the restore, the turn-off is the button and \"Restore and restart\" the link; the link writes the working list (Test Fixes off there), "
+        Check("beside the restore, the turn-off is the button and \"Restore and Restart\" the link; the link writes the working list (Test Fixes off there), "
             + "a mod turned off after a failed start kept off (Test UI, on there), then relaunches",
-            pressed.IsCompleted && words.Contains("Or restore the setup of the last working launch") && link == "Restore and restart" && relaunches == 2
+            pressed.IsCompleted && words.Contains("Or restore the setup of the last working launch") && link == "Restore and Restart" && relaunches == 2
             && AllOff("SmmTestFixes") && AllOff("SmmTestUi"), $"{words}; link {link}; relaunches {relaunches}");
         ListBack();
 
@@ -676,8 +676,8 @@ static partial class SelfTest
         await Wait(menu, 0.3);
         LaunchGuard.TestNoLanguage = false;
         Check("the plain dialog: the turn-off as OK, Quit as Cancel, Restore as a third button, Mod Doctor's words under \"From Mod Doctor:\"; Quit quits",
-            asked.IsCompleted && quits == 1 && plainButtons == ("Disable Test Fixes and restart", "Quit")
-            && plainSays.Contains("Restore and restart") && plainSays.Contains("From Mod Doctor:\n" + doctorWords), plainSays);
+            asked.IsCompleted && quits == 1 && plainButtons == ("Disable Test Fixes and Restart", "Quit")
+            && plainSays.Contains("Restore and Restart") && plainSays.Contains("From Mod Doctor:\n" + doctorWords), plainSays);
 
         // At its longest: a library and the mods that need it, three already off, a restore with five changes (one listed
         // beside the culprit, the rest counted), and Mod Doctor's words, the streak's words giving way to the restore: the
@@ -705,14 +705,14 @@ static partial class SelfTest
         var longest = await Densest(five, "1j-crash-culprit-longest");
         Check($"the crash culprit's dialog at its longest (a library and its dependents, three already off, a restore with five changes, Mod Doctor's "
             + $"words; the streak's words give way to the restore): the text fits the popup at a size that can be read ({ReadableText} or more), both boxes drawn",
-            longest is { Boxes: null, Fit: { Fits: true, Size: >= ReadableText }, Link: "Restore and restart", Answered: true }
+            longest is { Boxes: null, Fit: { Fits: true, Size: >= ReadableText }, Link: "Restore and Restart", Answered: true }
             && longest.Words.Contains("Disabled after the last failed start") && longest.Words.Contains("From Mod Doctor") && longest.Words.Contains("SmmTestMadeUp1 (new)")
             && !longest.Words.Contains("SmmTestMadeUp2 (new)") && longest.Words.Contains("4 more") && !longest.Words.Contains("failed to start 3 times"),
             $"{longest.Boxes}; {longest.Fit}, {longest.Tall}; {longest.Words}");
         var streaked = await Densest(null, "1l-crash-culprit-streak");
         Check($"the crash culprit's dialog at its densest with no restore (a library and its dependents, three already off, Mod Doctor's words, the streak "
             + $"with its link, Turn off all mods): the text fits the popup at a size that can be read ({ReadableText} or more), both boxes drawn",
-            streaked is { Boxes: null, Fit: { Fits: true, Size: >= ReadableText }, Link: "Disable all mods and restart", Answered: true }
+            streaked is { Boxes: null, Fit: { Fits: true, Size: >= ReadableText }, Link: "Disable All Mods and Restart", Answered: true }
             && streaked.Words.Contains("failed to start 3 times") && streaked.Words.Contains("Disabled after the last failed start") && streaked.Words.Contains("From Mod Doctor"),
             $"{streaked.Boxes}; {streaked.Fit}, {streaked.Tall}; {streaked.Words}");
         Results.Add($"INFO the crash culprit's dialog at its longest: its text at {longest.Fit.Size}; at its densest with no restore, at {streaked.Fit.Size}");
@@ -815,9 +815,9 @@ static partial class SelfTest
         var shownFirst = TurnedOff.Entries.All(e => e.Shown);
         PressOurs("YesButton");
         await Wait(menu, 0.3);
-        Check("the notice: \"A mod was disabled\", Test Fixes and when, Keep off and Turn back on, marked shown as it opened; Turn back on turns Test Fixes "
-            + "on again and its entry goes", words.Contains("A mod was disabled") && words.Contains("Test Fixes stopped the game from starting on")
-            && words.Contains(date) && words.Contains("Keep disabled") && words.Contains("Reenable") && shownFirst && On("SmmTestFixes") && !TurnedOff.Has("SmmTestFixes"),
+        Check("the notice: \"A Mod Was Disabled\", Test Fixes and when, Keep off and Turn back on, marked shown as it opened; Turn back on turns Test Fixes "
+            + "on again and its entry goes", words.Contains("A Mod Was Disabled") && words.Contains("Test Fixes stopped the game from starting on")
+            && words.Contains(date) && words.Contains("Keep Disabled") && words.Contains("Reenable") && shownFirst && On("SmmTestFixes") && !TurnedOff.Has("SmmTestFixes"),
             $"{words}; shown {shownFirst}, on {On("SmmTestFixes")}, entry {TurnedOff.Has("SmmTestFixes")}");
 
         // Its save failing: said in a popup of its own, the entry kept. Keep off: the entry kept, shown.
@@ -945,7 +945,7 @@ static partial class SelfTest
         PressLink();
         await Wait(menu, 0.3);
         Check("an entry whose error came back after it goes first, with its line and \"Turn Test Fixes back on\", which turns it alone on",
-            againWords.Contains("Mods were disabled") && againText.StartsWith("The same error came back after Test Fixes was disabled, so it most likely wasn't the cause.")
+            againWords.Contains("Mods Were Disabled") && againText.StartsWith("The same error came back after Test Fixes was disabled, so it most likely wasn't the cause.")
             && againLink == "Reenable Test Fixes" && On("SmmTestFixes") && !On("SmmTestUi") && !TurnedOff.Has("SmmTestFixes") && TurnedOff.Has("SmmTestUi"),
             $"{againText}; link {againLink}; {string.Join(", ", TurnedOff.Entries.Select(e => e.Id))}");
 

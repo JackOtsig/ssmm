@@ -558,7 +558,7 @@ if (crashPrepare || keepsData)
 // --crash: the relaunch after Restore reads the mod list from settings.save, and the self-test saw it only in memory.
 // So here, with the game gone: Test Retired (on for this launch) off again on disk. With --workshop, only when the
 // dialog offered Restore (the self-test says which it pressed).
-if (crash && File.Exists(results) && (workshopMods.Count == 0 || File.ReadAllText(results).Contains("our dialog offered \"Restore and restart\"")))
+if (crash && File.Exists(results) && (workshopMods.Count == 0 || File.ReadAllText(results).Contains("our dialog offered \"Restore and Restart\"")))
 {
     string line;
     try

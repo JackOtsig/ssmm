@@ -63,7 +63,7 @@ static partial class SelfTest
         // Cancel first, at the row's left; the fixes and Relaunch anyway at its right.
         var row = Dialog()?.FindChild("Buttons", true, false) as Control;
         var rowButtons = row?.GetChildren().OfType<Button>().ToList() ?? [];
-        Check("its Cancel comes first, at the left, the fixes and Relaunch anyway at the right",
+        Check("its Cancel comes first, at the left, the fixes and Relaunch Anyway at the right",
             rowButtons.Select(b => b.Name.ToString()).SequenceEqual(["CancelRelaunchButton", "EnableNeededButton", "DisableBrokenButton", "RelaunchNowButton"])
             && row != null && rowButtons[0].GetGlobalRect().Position.X - row.GetGlobalRect().Position.X < 1
             && row.GetGlobalRect().End.X - rowButtons[^1].GetGlobalRect().End.X < 1,
@@ -71,10 +71,10 @@ static partial class SelfTest
         await Capture(screen, outDir, "15-relaunch-check");
         Press("EnableNeededButton");
         await Wait(menu, 0.3);
-        Check("Enable required mods fixes the off ones, the list updates", Copies.Ticked(lib) && !Body().Contains("Test Framework") && Body().Contains(Missing), Body());
+        Check("Enable Required Mods fixes the off ones, the list updates", Copies.Ticked(lib) && !Body().Contains("Test Framework") && Body().Contains(Missing), Body());
         Press("DisableBrokenButton");
         await Wait(menu, 0.3);
-        Check("Disable mods that can't load: nothing left, plain Relaunch", !Copies.Ticked(addon)
+        Check("Disable Mods That Can't Load: nothing left, plain Relaunch", !Copies.Ticked(addon)
             && Dialog()?.FindChild("RelaunchNowButton", true, false) is Button { Text: "Relaunch Game" }, Body());
         // Cancel takes both fixes back: Test Framework off again (as this test set it), Test Addon on (the fixture's).
         // It forgets them too: nothing to redo.

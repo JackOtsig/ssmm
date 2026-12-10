@@ -168,8 +168,8 @@ static partial class SelfTest
         var headerMenu = CategoryList.ShowHeaderMenu(content, category, Members());
         await Wait(menu, 0.5);
         await Capture(screen, outDir, "6-header-menu");
-        Check("header menu: Enable all, Disable all, Select all, then the category's actions", headerMenu != null
-            && string.Join(",", MenuPanel.Labels(headerMenu)).StartsWith("Enable all,Disable all,Select all,Rename"), headerMenu == null ? "no menu" : string.Join(",", MenuPanel.Labels(headerMenu)));
+        Check("header menu: Enable All, Disable All, Select all, then the category's actions", headerMenu != null
+            && string.Join(",", MenuPanel.Labels(headerMenu)).StartsWith("Enable All,Disable All,Select all,Rename"), headerMenu == null ? "no menu" : string.Join(",", MenuPanel.Labels(headerMenu)));
         MenuPanel.Close();
         // Disable all turns the category's mods off (this mod stays on), as one undo step.
         History.Record(); // the category edits above went straight to the store
@@ -177,9 +177,9 @@ static partial class SelfTest
         var wereOn = inCategory.Where(Copies.Ticked).ToList();
         if (CategoryList.ShowHeaderMenu(content, category, Members()) is { } allMenu)
         {
-            MenuPanel.Press(allMenu, "Disable all");
+            MenuPanel.Press(allMenu, "Disable All");
             await Wait(menu, 0.3);
-            Check("Disable all turns the category's mods off", inCategory.All(m => !Copies.Ticked(m) || m.manifest?.id == ModEntry.ModId),
+            Check("Disable All turns the category's mods off", inCategory.All(m => !Copies.Ticked(m) || m.manifest?.id == ModEntry.ModId),
                 string.Join(", ", inCategory.Select(m => $"{m.manifest?.id} {Copies.Ticked(m)}")));
             History.Undo();
             await Wait(menu, 0.3);
@@ -436,10 +436,10 @@ static partial class SelfTest
                 await Wait(menu, 0.3);
             }
             History.TestPutBack(history);
-            Check("the main menu button's card shown with a change pending: the list as it was, what Revert all left and undo histories put back",
+            Check("the main menu button's card shown with a change pending: the list as it was, what Revert All left and undo histories put back",
                 History.CurrentMods().SequenceEqual(listWas) && History.TestKeep().Reverted == history.Reverted
                 && History.Steps(History.Track.List) == history.Past[History.Track.List].Count && History.Steps(History.Track.Order) == history.Past[History.Track.Order].Count,
-                $"list as it was {History.CurrentMods().SequenceEqual(listWas)}, what Revert all left {History.TestKeep().Reverted == history.Reverted}, "
+                $"list as it was {History.CurrentMods().SequenceEqual(listWas)}, what Revert All left {History.TestKeep().Reverted == history.Reverted}, "
                 + $"steps {History.Steps(History.Track.List)}/{History.Steps(History.Track.Order)}, were {history.Past[History.Track.List].Count}/{history.Past[History.Track.Order].Count}");
         }
     }
@@ -663,7 +663,7 @@ static partial class SelfTest
             Check("Show lists the missing mods by the list's names: one downloading with its bar, one that failed with Subscribe again, the local one not on the Workshop",
                 RowText(HereId).StartsWith("Sub Here") && RowText(LocalId).StartsWith("Sub Local") && RowText(HereId).Contains("bar 0.45") && RowText(HereId).Contains("Downloading 45%")
                 && RowText(GoneId).Contains("Couldn't find mod") && RowText(GoneId).Contains("[Subscribe]") && RowText(LocalId).Contains("Not on Workshop")
-                && Part<Button>(MissingMods.Name, "SubscribeAllButton") is { Text: "Subscribe to all (1)" },
+                && Part<Button>(MissingMods.Name, "SubscribeAllButton") is { Text: "Subscribe to All (1)" },
                 $"{RowText(HereId)} | {RowText(GoneId)} | {RowText(LocalId)} | {Part<Button>(MissingMods.Name, "SubscribeAllButton")?.Text}");
             await Capture(screen, outDir, "2m-missing-list");
 

@@ -74,9 +74,9 @@ static partial class SelfTest
         var header = content.GetChildren().OfType<Node>().FirstOrDefault(n => n.IsInGroup("SpireModManagerCategoryHeader"))?.GetNodeOrNull("Actions")
             ?.GetChildren().OfType<Button>().Select(b => b.Text).ToList() ?? [];
         var scope = (chip?.FindChild("Scope", true, false) as Label)?.Text;
-        Check("picked: the bar counts them on a chip with a ×, and says Enable selected, Disable selected; headers keep Enable all, Disable all",
-            scope == "Selected (3)" && chip?.FindChild("Clear", true, false) is Label { Text: "×" } && onOff.SequenceEqual(["Enable selected", "Disable selected"])
-            && Bar()?.FindChild("ClearSelectionButton", true, false) == null && header.TakeLast(2).SequenceEqual(["Enable all", "Disable all"]),
+        Check("picked: the bar counts them on a chip with a ×, and says Enable Selected, Disable Selected; headers keep Enable All, Disable All",
+            scope == "Selected (3)" && chip?.FindChild("Clear", true, false) is Label { Text: "×" } && onOff.SequenceEqual(["Enable Selected", "Disable Selected"])
+            && Bar()?.FindChild("ClearSelectionButton", true, false) == null && header.TakeLast(2).SequenceEqual(["Enable All", "Disable All"]),
             $"{scope ?? "no chip"}; {string.Join(",", onOff)}; header {string.Join(",", header)}");
         var listEnd = screen.GetNode<Control>("%ModsScrollContainer").GetGlobalRect().End.X;
         var past = Bar()?.FindChildren("*", "Control", true, false).OfType<Control>().Where(c => c.IsVisibleInTree() && c.GetGlobalRect().End.X > listEnd + 0.5f)
@@ -87,8 +87,8 @@ static partial class SelfTest
         await Wait(menu, 0.3);
         var bulkLabels = bulk == null ? [] : MenuPanel.Labels(bulk);
         MenuPanel.Close();
-        Check("the bulk menu says Enable selected and Disable selected", bulkLabels.Contains("Enable selected") && bulkLabels.Contains("Disable selected")
-            && !bulkLabels.Contains("Enable all"), string.Join(", ", bulkLabels));
+        Check("the bulk menu says Enable Selected and Disable Selected", bulkLabels.Contains("Enable Selected") && bulkLabels.Contains("Disable Selected")
+            && !bulkLabels.Contains("Enable All"), string.Join(", ", bulkLabels));
 
         var data = Data();
         await Keys(Key.Z);
@@ -489,7 +489,7 @@ static partial class SelfTest
         // The relaunch check: the copies grouped under the ID, not among the mods that can't load (a line of their own
         // there, "<name>  <why>"), with Disable unused mods; Disable mods that can't load only with those (Test Addon's).
         Check("... the banner, the chips and the relaunch check name the copy that loads; the relaunch check groups both under the ID (it Active, the "
-            + "other Ignored), neither among the mods that can't load, with Disable unused mods",
+            + "other Ignored), neither among the mods that can't load, with Disable Unused Mods",
             (SameId()?.FindChild("SameIdWarning", true, false) as Label)?.Text == Draft(SameIdText, ("count", "2"))
             && newerChips[0] == Draft(ClashTipOne, ("others", Named(copy)), ("loads", Named(winner))) && newerChips[1] == Draft(ClashTipOne, ("others", Named(local)), ("loads", Named(winner)))
             && GroupIn(RelaunchCopies(relaunchBody), id).SequenceEqual(Grouped(id, (winner, true), (loser, false)))
@@ -2981,7 +2981,7 @@ static partial class SelfTest
         Mod[] apartMods = [Made(a, "A"), Made(x, "X1"), Made(u, "U"), Made(x, "X2")];
         var gathered = With(apartMods, () => LoadOrder.Fixed([.. apartMods]));
         var (x1At, x2At) = (gathered.IndexOf(apartMods[1]), gathered.IndexOf(apartMods[3]));
-        Check("the order rule, Fix now and Auto sort: a mod's rows apart are gathered, the others in their order",
+        Check("the order rule, Fix Now and Auto Sort: a mod's rows apart are gathered, the others in their order",
             Math.Abs(x1At - x2At) == 1 && gathered.IndexOf(apartMods[0]) < gathered.IndexOf(apartMods[2]) && gathered.Count == 4,
             string.Join(",", gathered.Select(Copies.CopyOf)));
 
@@ -3846,7 +3846,7 @@ static partial class SelfTest
         var toggleTip = Hover.TipOf(screen.GetNode<Control>("SpireModManagerViewToggle"));
         var boxTip = Hover.TipOf(rowA.GetNode<Control>("Tickbox"));
         Check("same ID on our page: B on (Enabled, loading), A off (Disabled, no duplicate problem, in copies_off, in our file too), its box's tip saying "
-            + "the other is also enabled and which would load with both on (B, the higher version), its panel naming the enabled copy; Enable all over it "
+            + "the other is also enabled and which would load with both on (B, the higher version), its panel naming the enabled copy; Enable All over it "
             + "says it enables a second copy, over both it isn't greyed; the view switch's tip says how the game's page treats them; no copy_picks in our file",
             Loads() == "l:SmmTestTwinB" && Ticked(rowB) && !Ticked(rowA) && ModDetails.Status(b).Contains("Enabled") && ModDetails.Status(a).Contains("Disabled")
             && ModDetails.Problems(a).Count == 0 && boxTip == Draft(CopyOnTip, ("other", Named(b)), ("loads", Named(b)))
@@ -3854,7 +3854,7 @@ static partial class SelfTest
             && enableAll.Tip == Draft(BulkEnablesTip, ("mods", a.manifest?.name ?? ""))
             && toggleTip.Contains("\nIn vanilla, mods ") && toggleTip.Contains("These will use the SSMM configuration as a fallback.")
             && !bothDone && NoPicksOnDisk() && offAtStart.Contains(keyA) && FileCopiesOff().Contains(keyA) && CopiesBroken() == null,
-            $"{Say()}; box tip {boxTip}; Enable all tip {enableAll.Tip}; both done {bothDone}; off on disk {string.Join(", ", FileCopiesOff())}; "
+            $"{Say()}; box tip {boxTip}; Enable All tip {enableAll.Tip}; both done {bothDone}; off on disk {string.Join(", ", FileCopiesOff())}; "
             + $"toggle tip {toggleTip}");
 
         var steps = History.Steps(History.Track.List);
@@ -3887,7 +3887,7 @@ static partial class SelfTest
         var revertUndone = Ticked(rowA) && Ticked(rowB);
         History.Undo(); // the tick
         await Wait(menu, 0.3);
-        Check("... undo puts it back (copies_off and the game's list, in our file too), redo again; Revert all goes back to the launch's ticks, and undoes",
+        Check("... undo puts it back (copies_off and the game's list, in our file too), redo again; Revert All goes back to the launch's ticks, and undoes",
             undone && redone && reverted && revertUndone && Loads() == "l:SmmTestTwinB" && OffAsAtStart(),
             $"undo {undone}, redo {redone}, revert {reverted}, its undo {revertUndone}; {Say()}");
 
@@ -4191,10 +4191,10 @@ static partial class SelfTest
             await Wait(menu, 0.3);
             var grouped = Grouped(TwinId, (b, true), (a, false));
             Check("... the relaunch check sees the loading copy's problem, by its copy's name, and groups both copies under the ID (B Active, A Ignored), "
-                + "A not among the mods that can't load, with Disable unused mods; its Disable mods that can't load turns off B, not A; Cancel takes it back",
+                + "A not among the mods that can't load, with Disable Unused Mods; its Disable Mods That Can't Load turns off B, not A; Cancel takes it back",
                 body.Split('\n').Any(l => l.Contains($"{Named(b)}  ") && l.Contains(Missing)) && !body.Contains($"{Named(a)}  ")
                 && GroupIn(RelaunchCopies(body), TwinId).SequenceEqual(grouped) && unusedButton && brokenOff && Copies.Ticked(a) && Copies.Ticked(b),
-                $"Disable mods that can't load: B off, A on {brokenOff}; now A {Copies.Ticked(a)}, B {Copies.Ticked(b)}; Disable unused mods {unusedButton}; "
+                $"Disable Mods That Can't Load: B off, A on {brokenOff}; now A {Copies.Ticked(a)}, B {Copies.Ticked(b)}; Disable Unused Mods {unusedButton}; "
                 + $"{body} (expected {string.Join(" | ", grouped)})");
         }
         finally
@@ -4231,7 +4231,7 @@ static partial class SelfTest
         History.Undo(); // Enable selected
         History.Undo(); // the off
         await Wait(menu, 0.3);
-        Check("... both off, Enable selected over both: both on, the higher loading; undone, as before",
+        Check("... both off, Enable Selected over both: both on, the higher loading; undone, as before",
             enabledBoth && Loads() == "l:SmmTestTwinB" && SwitchOn() && Ticked(rowB) && !Ticked(rowA) && OffAsAtStart(), $"both on {enabledBoth}; {Say()}");
 
         // A session that can't save our data: a tick on a copy sharing its switch is the game's own (every copy's switch),
@@ -4577,7 +4577,7 @@ static partial class SelfTest
         CategoryList.Redraw(content);
         await Wait(menu, 0.3);
         Check("... a lone copy in copies_off (its ticked twin gone), a new lower copy arriving mid-session: the lone copy leaves copies_off (now and in "
-            + "the launch's state) and the active profile's copies off, stays ticked and loads, the popup naming it; Changes says nothing of it; Revert all "
+            + "the launch's state) and the active profile's copies off, stays ticked and loads, the popup naming it; Changes says nothing of it; Revert All "
             + "keeps it loading and puts the new copy off (in copies_off, beside it on their switch)", loneClean && loneEverywhere && loneKeeps && loneReverted,
             $"clean before {loneClean}; {loneSay}; reverted {loneReverted} ({loneRevertedSay}); {lonePopup}");
 
@@ -4725,7 +4725,7 @@ static partial class SelfTest
         CategoryList.Redraw(content);
         await Wait(menu, 0.3);
         Check("... a ticked copy missing at launch (the one there loading, unticked), back mid-session with its tick: Changes counts the one there off and "
-            + "it on; Revert all puts it off and the one there ticked, its switch on, so that one loads again, and Changes lists only the install",
+            + "it on; Revert All puts it off and the one there ticked, its switch on, so that one loads again, and Changes lists only the install",
             knownLoaded && knownCame && knownReverted, $"loaded at the start {knownLoaded}; came: {knownCameSay}; reverted: {knownRevertedSay}");
         Check("... as it started: B loading, A off (copies_off as the page opened with, in our file too), nothing changed since the page opened for the twins",
             Loads() == "l:SmmTestTwinB" && Ticked(rowB) && !Ticked(rowA) && SwitchOn() && !Profiles.Edited && OffAsAtStart() && CopiesBroken() == null, Say());
@@ -4915,7 +4915,7 @@ static partial class SelfTest
         var revertUndone = Loads() == "l:SmmTestTwinA" && !Ticked(rowB);
         History.Undo(); // the untick
         await Wait(menu, 0.3);
-        Check("... undone: both ticked, B loading, copies_off as before (in our file too); redo; Revert all goes back to both ticked, and undoes",
+        Check("... undone: both ticked, B loading, copies_off as before (in our file too); redo; Revert All goes back to both ticked, and undoes",
             undone && redone && reverted && revertUndone && Ticked(rowA) && Ticked(rowB) && Loads() == "l:SmmTestTwinB" && CopiesOff().SequenceEqual(bothOff),
             $"undo {undone}, redo {redone}, revert {reverted}, its undo {revertUndone}; {Say()}");
 
@@ -5543,7 +5543,7 @@ static partial class SelfTest
             var (fixedOrder, fixedLoads) = (Order(), Copies.Loads(twinLoads) && !Copies.Loads(twinOff));
             await Back(fixFrom);
             Check("... the twin that doesn't load moved above what the one that loads needs: the red line, both rows moved, the other twin loading there; "
-                + "Fix now puts the twins back after the framework, together, and the chosen one loads; undone",
+                + "Fix Now puts the twins back after the framework, together, and the chosen one loads; undone",
                 breaks && misplaced.IndexOf(lib) > misplaced.IndexOf(twinLoads) && Side(misplaced, twinOff, twinLoads) && fallback
                 && fixedOrder.IndexOf(lib) < fixedOrder.IndexOf(twinOff) && fixedOrder.IndexOf(lib) < fixedOrder.IndexOf(twinLoads) && Side(fixedOrder, twinOff, twinLoads)
                 && fixedLoads && Order().SequenceEqual(start),
@@ -5653,7 +5653,7 @@ static partial class SelfTest
         var swapped = Order();
         // The swap is no change for Changes, so Revert all stays as it was: greyed where Changes read 0 (the order alone
         // differs from what the last Revert all left).
-        Check("... and Revert all as it was (greyed where Changes read 0): the swap is no change", greyedBefore != null && RevertGreyed() == greyedBefore,
+        Check("... and Revert All as it was (greyed where Changes read 0): the swap is no change", greyedBefore != null && RevertGreyed() == greyedBefore,
             $"greyed before {greyedBefore}, after {RevertGreyed()}");
         Check("two copies side by side in Load Order: a drop of the second above the first swaps their rows in one undo step, the saved list the same; no move "
             + "for Changes or Show: Changed, no \"was\" line, nothing pending (a relaunch loads the same)",
@@ -5708,7 +5708,7 @@ static partial class SelfTest
         History.Undo();
         History.Undo();
         await Wait(menu, 0.3);
-        Check("... redo, then Revert all: the launch's order back, the copies' turn too, still in Load Order; no move or \"was\" line left, the twins "
+        Check("... redo, then Revert All: the launch's order back, the copies' turn too, still in Load Order; no move or \"was\" line left, the twins "
             + "not under Show: Changed; one undo brings the drop back, two more the start", redoneDrop && reverted && dropBack && NothingMoved(start) && Steps() == steps,
             $"redone {redoneDrop}; reverted: {revertedSaid}; undone {dropBack}, then {Say()}");
         Click(toggle);

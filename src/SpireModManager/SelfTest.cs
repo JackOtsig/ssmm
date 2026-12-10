@@ -864,7 +864,7 @@ static partial class SelfTest
                         Check("a failed start: the repair of the game's rebuilt mod list in memory ran as the error showed, with the list as the game read it "
                             + "and before the first main menu", LaunchGuard.RepairedBeforeMenu && LaunchGuard.ReadList != null && !SameIdLoad.Settled,
                             $"repaired {LaunchGuard.RepairedBeforeMenu}, list read {LaunchGuard.ReadList != null}, settled {SameIdLoad.Settled}");
-                        if (!dialogs[0].Contains("The game couldn't start"))
+                        if (!dialogs[0].Contains("The Game Couldn't Start"))
                         {
                             Check("a failed start: our dialog in place of the game's", false, dialogs[0]);
                             Finish();
@@ -934,8 +934,8 @@ static partial class SelfTest
                 var turned = TurnedOff.Entries.FirstOrDefault(e => e.Id == offId);
                 var notes = LaunchGuard.TestReading?.Notes ?? [];
                 Check($"a failed start ({(rebuild ? "a library's failed rebuild of a dependent's patch class" : "Hornet's shape")}): our dialog names {offName}, the "
-                    + $"game's message first, with \"Disable {offName} and restart\"; whose patch it was, as recorded",
-                    first.Contains("Notice from the game") && offered == $"Disable {offName} and restart"
+                    + $"game's message first, with \"Disable {offName} and Restart\"; whose patch it was, as recorded",
+                    first.Contains("Notice from the game") && offered == $"Disable {offName} and Restart"
                     && first.Contains(rebuild ? $"An error while applying {offName}'s changes to a part of the game has most likely prevented the game from starting"
                         : $"An error while loading {offName} has prevented the game from starting.") && notes.Any(n => n.Contains("as recorded")),
                     $"{first}; offered {offered}; {string.Join("; ", notes)}");
@@ -953,19 +953,19 @@ static partial class SelfTest
             case "crash-culprit-read-only":
                 var again = dialogs.ElementAtOrDefault(1) ?? "none";
                 Check("a failed start with settings.save read-only: the turn-off's save fails, so the dialog comes again saying so, with Quit alone; nothing "
-                    + "relaunched, nothing recorded, Test Fixes as it was", offered == "Disable Test Fixes and restart" && again.Contains("couldn't disable Test Fixes")
-                    && again.Contains("isn't read-only") && !again.Contains("Disable Test Fixes and restart") && relaunches == 0 && quits == 1 && entry == null
+                    + "relaunched, nothing recorded, Test Fixes as it was", offered == "Disable Test Fixes and Restart" && again.Contains("couldn't disable Test Fixes")
+                    && again.Contains("isn't read-only") && !again.Contains("Disable Test Fixes and Restart") && relaunches == 0 && quits == 1 && entry == null
                     && !AllOff("SmmTestFixes"), $"{first} || {again}; relaunches {relaunches}, quits {quits}; {entry}; Test Fixes {Switched(list, "SmmTestFixes")}");
                 break;
-            case "crash-real" when offered != "Restore and restart":
-                Check("a failed start by Workshop mods: our dialog's turn-off writes and relaunches", first.Contains("The game couldn't start") && relaunches == 1 && !pending,
+            case "crash-real" when offered != "Restore and Restart":
+                Check("a failed start by Workshop mods: our dialog's turn-off writes and relaunches", first.Contains("The Game Couldn't Start") && relaunches == 1 && !pending,
                     $"offered {offered}; relaunches {relaunches}, quits {quits}, record left {pending}; turned off {string.Join(", ", TurnedOff.Entries.Select(e => $"{e.Id} ({e.Why})"))}");
                 break;
             default:
                 var retired = list.Where(e => e.Id == "SmmTestRetired").Select(e => e.IsEnabled).ToList();
                 Check("a failed start: our dialog in place of the game's, naming what changed since the last working launch",
-                    first.Contains("The game couldn't start") && first.Contains("Test Retired") && offered == "Restore and restart", first);
-                Check("a failed start: Restore and restart writes the last working list (Test Retired off again), clears this launch's record, then relaunches",
+                    first.Contains("The Game Couldn't Start") && first.Contains("Test Retired") && offered == "Restore and Restart", first);
+                Check("a failed start: Restore and Restart writes the last working list (Test Retired off again), clears this launch's record, then relaunches",
                     relaunches == 1 && quits == 0 && retired.Count > 0 && retired.All(on => !on) && !pending,
                     $"relaunches {relaunches}, quits {quits}, Test Retired {string.Join(",", retired)}, record left {pending}");
                 break;
@@ -1029,8 +1029,8 @@ static partial class SelfTest
             await Wait(menu, 0.5);
             var fixes = Switched(list, "SmmTestFixes");
             Check("--crash-notice: the notice says Test Fixes stopped the start, when, with Keep off and Turn back on",
-                entry != null && words.Contains("A mod was disabled") && words.Contains("Test Fixes stopped the game from starting on")
-                && words.Contains(LaunchGuard.When(entry.At.LocalDateTime)) && words.Contains("Keep disabled") && words.Contains("Reenable"), words);
+                entry != null && words.Contains("A Mod Was Disabled") && words.Contains("Test Fixes stopped the game from starting on")
+                && words.Contains(LaunchGuard.When(entry.At.LocalDateTime)) && words.Contains("Keep Disabled") && words.Contains("Reenable"), words);
             Check("--crash-notice: Turn back on turns Test Fixes on by the switch it had, adding no entry, and its entry goes",
                 fixes.Length == fixesWere.Length && !fixes.Contains('-') && !TurnedOff.Has("SmmTestFixes"), $"Test Fixes {fixesWere} then {fixes}; entry {TurnedOff.Has("SmmTestFixes")}");
         }
@@ -1196,7 +1196,7 @@ static partial class SelfTest
     const string NewCopyOff = "A copy of {mods} was recently installed, and is disabled";
 
     // The banners' Go to and Show the same way: drafts until the copy pass, word for word as settings_ui.json has them.
-    const string GoToProblem = "Go to", GoToProblemTip = "Open the next affected mod";
+    const string GoToProblem = "Go To", GoToProblemTip = "Open the next affected mod";
     const string ShowFilter = "Show";
 
     // Jordan's words from his copy pass, read as the game shows them (settings_ui.json, or a translation over it) rather

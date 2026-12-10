@@ -43,7 +43,7 @@ static partial class SelfTest
         await Wait(menu, 0.1); // well under Hover.Delay: at once
         Check("hovering Changes shows the details at once", screen.HasNode("SpireModManagerChangesPanel"));
         var summary = screen.GetNodeOrNull("SpireModManagerChangesPanel")?.FindChildren("*", "RichTextLabel", true, false).OfType<RichTextLabel>().FirstOrDefault()?.GetParsedText() ?? "";
-        Check("the summary is titled and names the mod turned off", summary.StartsWith("Changes since launch") && summary.Contains("Test UI"), summary);
+        Check("the summary is titled and names the mod turned off", summary.StartsWith("Changes Since Launch") && summary.Contains("Test UI"), summary);
         // Its own place, kept (Hover turns only the cards it places itself): just above the lines, right edges together.
         var summaryBox = screen.GetNodeOrNull("SpireModManagerChangesPanel")?.FindChildren("*", "PanelContainer", true, false).OfType<Control>().FirstOrDefault()?.GetGlobalRect();
         var changesAt = changes.GetGlobalRect();
@@ -94,12 +94,12 @@ static partial class SelfTest
         var (beforeRevert, dataBefore) = (History.CurrentMods(), Store.EditsJson());
         History.RevertMods();
         await Wait(menu, 0.3);
-        Check("Revert all restores the state at launch", History.Loaded?.Mods.SequenceEqual(History.CurrentMods()) == true
+        Check("Revert All restores the state at launch", History.Loaded?.Mods.SequenceEqual(History.CurrentMods()) == true
             && History.AtLaunch && HistoryBar.Counts() is (0, 0, 0) && On(),
             $"mods {History.Loaded?.Mods.SequenceEqual(History.CurrentMods())}, at {History.AtLaunch}, counts {HistoryBar.Counts()}, on {On()}");
         Press("UndoButton"); // one step for the lot: the order and our data come back with on/off
         await Wait(menu, 0.3);
-        Check("Revert all can be undone", beforeRevert.SequenceEqual(History.CurrentMods()) && Store.EditsJson() == dataBefore,
+        Check("Revert All can be undone", beforeRevert.SequenceEqual(History.CurrentMods()) && Store.EditsJson() == dataBefore,
             string.Join(", ", History.CurrentMods()));
         // Undo leaves the panel as it was; the Changes text opens the full list, and closes it again. While it's
         // open, a tickbox click doesn't take the panel away.
@@ -150,7 +150,7 @@ static partial class SelfTest
         Check("clicking Changes again closes it", !HistoryBar.ListOpen(info));
         History.Enter(); // as when the page opens again
         await Wait(menu, 0.2);
-        Check("on (re)entering the page: nothing to undo, and Revert all still there for the changes since launch (it goes back to launch, not to the "
+        Check("on (re)entering the page: nothing to undo, and Revert All still there for the changes since launch (it goes back to launch, not to the "
             + "page's opening)", !History.CanUndo && HistoryBar.Describe().Count > 0 && !History.AtLaunch
             && screen.FindChild("UndoButton", true, false) is BaseButton { Disabled: true } && screen.FindChild("RevertAllButton", true, false) is BaseButton { Disabled: false },
             string.Join(" | ", HistoryBar.Describe()));
@@ -218,7 +218,7 @@ static partial class SelfTest
     {
         if (History.Loaded == null || Layout.Current != Layout.View.Categories || screen.FindChild("RevertAllButton", true, false) is not BaseButton revert)
         {
-            Check("Revert all: a launch state, on the main list, with its button", false, $"{Layout.Current}");
+            Check("Revert All: a launch state, on the main list, with its button", false, $"{Layout.Current}");
             return;
         }
         var (kept, found) = (History.TestKeep(), History.TestNow());
@@ -291,7 +291,7 @@ static partial class SelfTest
                 || JsonNode.DeepEquals(profileThen?["mods"], profileNow?["mods"]) && Profiles.Edited != (profileThen?["edited"] != null))
                 unlike.Add($"the profile {Store.Data.ActiveProfile} (unsaved {Profiles.Edited}, shown {unsaved?.Visible}), at launch {History.LaunchProfile}");
             if (!revert.Disabled || !History.AtLaunch)
-                unlike.Add("Revert all not greyed");
+                unlike.Add("Revert All not greyed");
             return unlike;
         }
         // Revert all pressed after a change: what isn't as at launch then, and whether Ctrl+Z brings back the state before
@@ -315,7 +315,7 @@ static partial class SelfTest
             }
             var reads = Installed.Mods.Count > 0 ? "Changes lists only the mod installed" : "Changes reads 0";
             var stays = view == Layout.View.LoadOrder ? ", still in Load Order" : "";
-            Check($"Revert all after {what}: {reads}, every box, the load order and what Changes counts in our data as at launch, the button greyed{stays}; one Ctrl+Z brings "
+            Check($"Revert All after {what}: {reads}, every box, the load order and what Changes counts in our data as at launch, the button greyed{stays}; one Ctrl+Z brings "
                 + $"back what was there before it{(redo ? ", Ctrl+Y reverts again" : "")}", enabled && unlike.Count == 0 && stayed && undone && again,
                 $"enabled before {enabled}; {string.Join("; ", unlike)}; view {Layout.Current}; undone {undone}{undoneSaid}; again {again}");
         }
@@ -335,14 +335,14 @@ static partial class SelfTest
                 await Reverts("tickboxes");
             }
             else
-                Results.Add("SKIP Revert all after tickboxes: needs Test UI and Test Fixes");
+                Results.Add("SKIP Revert All after tickboxes: needs Test UI and Test Fixes");
 
             // 3. Moves in Load Order.
             await View(Layout.View.LoadOrder);
             MoveOne();
             MoveOne();
             await Wait(menu, 0.3);
-            Check("Revert all's Load Order moves made", HistoryBar.Moves().Count > 0, Said(History.CurrentMods()));
+            Check("Revert All's Load Order moves made", HistoryBar.Moves().Count > 0, Said(History.CurrentMods()));
             await Reverts("moves in Load Order");
             await View(Layout.View.Categories);
 
@@ -357,7 +357,7 @@ static partial class SelfTest
                     $"loaded {loaded}, after the tick {flipped}, now {LoadingCopy(TwinId)}");
             }
             else
-                TwinsMissing("Revert all after a copy's tick");
+                TwinsMissing("Revert All after a copy's tick");
 
             // 5. A mod's alias, tags, note and category.
             if (Row("SmmTestUi")?.Mod is { } edited && Copies.KeyOf(edited) is { } key)
@@ -369,7 +369,7 @@ static partial class SelfTest
                 Store.EditMod(key, info => info.Category = category);
                 CategoryList.Redraw(content);
                 await Wait(menu, 0.3);
-                Check("Revert all's edits made: Changes names the alias, tags, note and category", HistoryBar.Describe().Any(l => l.Contains("Reverted alias")
+                Check("Revert All's edits made: Changes names the alias, tags, note and category", HistoryBar.Describe().Any(l => l.Contains("Reverted alias")
                     && l.Contains("tags") && l.Contains("note") && (category == null || l.Contains("category"))), string.Join(" | ", HistoryBar.Describe()));
                 await Reverts("edits to a mod's alias, tags, note and category");
             }
@@ -379,11 +379,11 @@ static partial class SelfTest
             {
                 Profiles.SwitchTo(other, screen);
                 await Wait(menu, 0.3);
-                Check("Revert all's profile switch made", HistoryBar.Describe().FirstOrDefault()?.StartsWith("Switched from") == true, string.Join(" | ", HistoryBar.Describe()));
+                Check("Revert All's profile switch made", HistoryBar.Describe().FirstOrDefault()?.StartsWith("Switched from") == true, string.Join(" | ", HistoryBar.Describe()));
                 await Reverts("a profile switch");
             }
             else
-                Results.Add("SKIP Revert all after a profile switch: only one profile");
+                Results.Add("SKIP Revert All after a profile switch: only one profile");
 
             // 7. Undo and redo in between, a move in Load Order among them: from the main list, one Ctrl+Z brings the move
             // back with the rest.
@@ -401,7 +401,7 @@ static partial class SelfTest
                 await Ctrl(Key.Z);
                 Store.EditMod(firstKey, info => info.Alias = "Mixed alias");
                 await Wait(menu, 0.3);
-                Check("Revert all's mixed changes made: a box, a move and an alias", HistoryBar.Counts() is var (on, off, moves) && on + off >= 1 && moves >= 1
+                Check("Revert All's mixed changes made: a box, a move and an alias", HistoryBar.Counts() is var (on, off, moves) && on + off >= 1 && moves >= 1
                     && HistoryBar.Describe().Any(l => l.Contains("Mixed alias")), $"{HistoryBar.Counts()}: {string.Join(" | ", HistoryBar.Describe())}");
                 await Reverts("undo and redo in between, a Load Order move among them");
             }
@@ -427,13 +427,13 @@ static partial class SelfTest
                 var undone = Same(History.TestNow(), before);
                 await Ctrl(Key.Z); // the Save
                 await Ctrl(Key.Z); // the box
-                Check("Revert all after a box and a Save: the box back as at launch and Changes reads 0, the profile still holding the list saved, so Unsaved; "
+                Check("Revert All after a box and a Save: the box back as at launch and Changes reads 0, the profile still holding the list saved, so Unsaved; "
                     + "one Ctrl+Z brings back what was there before it", live && savedList != launchList && holds && unlike.Count == 0 && undone
                     && Same(History.TestNow(), start) && Profiles.Edited == editedWas,
                     $"live before {live}; {holdsSaid}; {string.Join("; ", unlike)}; undone {undone}, then as at the start {Same(History.TestNow(), start)}");
             }
             else
-                Results.Add("SKIP Revert all after a Save: needs Test UI and a profile");
+                Results.Add("SKIP Revert All after a Save: needs Test UI and a profile");
 
             // 9. The main menu button moved (a layout choice: view state, not an undo step): Changes reads 0 and Revert all
             // stays greyed; run anyway (as its press would), the button stays where it was put.
@@ -449,7 +449,7 @@ static partial class SelfTest
                 var greyedSaid = $"changes {string.Join(" | ", HistoryBar.Describe())}, greyed {revert.Disabled}, steps +{History.Steps(History.Track.List) - steps}";
                 History.RevertMods();
                 await Wait(menu, 0.3);
-                Check("Revert all after the main menu button moved: no undo step, Changes reads 0 and the button stays greyed; run anyway, it leaves the "
+                Check("Revert All after the main menu button moved: no undo step, Changes reads 0 and the button stays greyed; run anyway, it leaves the "
                     + "main menu button where it was put", greyed && Store.Data.MenuButtonAt == at, $"{greyedSaid}; at {Store.Data.MenuButtonAt}");
             }
             finally
@@ -503,7 +503,7 @@ static partial class SelfTest
                     var undone = Same(History.TestNow(), before) && Categories.Find(CategoryName) == null;
                     await Ctrl(Key.Z); // the delete
                     await Ctrl(Key.Z); // the category added
-                    Check("Revert all after a category was deleted with a mod in it, and another added: Changes reads 0, the mod back in it, and so the category "
+                    Check("Revert All after a category was deleted with a mod in it, and another added: Changes reads 0, the mod back in it, and so the category "
                         + "back at its place then, the row under it; the one added stays; one Ctrl+Z deletes it again", listed && unlike.Count == 0 && back && undone
                         && Categories.Find(added) == null, $"listed {listed}; {string.Join("; ", unlike)}; {backSaid} ({added} added); undone {undone}");
                 }
@@ -519,7 +519,7 @@ static partial class SelfTest
                 }
             }
             else
-                Results.Add("SKIP Revert all after a category was deleted with a mod in it: no mod without details of ours at launch");
+                Results.Add("SKIP Revert All after a category was deleted with a mod in it: no mod without details of ours at launch");
 
             // 11. A mod installed mid-session (made up, the way the game announces one), and a box: the mod stays, off.
             var fresh = new Mod
@@ -541,7 +541,7 @@ static partial class SelfTest
                 Click(revert);
                 await Wait(menu, 0.3);
                 var entries = SaveManager.Instance.SettingsSave.ModSettings?.ModList ?? [];
-                Check("... the mod installed mid-session: on as it came, then off after Revert all, its new entry last, so no other mod moved; Changes lists "
+                Check("... the mod installed mid-session: on as it came, then off after Revert All, its new entry last, so no other mod moved; Changes lists "
                     + "only that it's installed", arrivedOn && entries.Count > 0 && entries[^1] is { Id: "SmmRevertFresh", IsEnabled: false }
                     && HistoryBar.Describe() is [var line] && line.StartsWith("Installed: Revert Fresh"),
                     $"on as it came {arrivedOn}; last entry {(entries.Count > 0 ? $"{entries[^1].Id} {entries[^1].IsEnabled}" : "none")}; "
@@ -564,7 +564,7 @@ static partial class SelfTest
                         break;
                 }
                 var turned = !LoadOrder.SameCopyOrder(LoadOrder.CopyOrderNow(), reverted.CopyOrder);
-                Check("... with a second copy of it, their copy order turned after Revert all: no move in Changes, and the button stays greyed",
+                Check("... with a second copy of it, their copy order turned after Revert All: no move in Changes, and the button stays greyed",
                     turned && HistoryBar.Moves().Count == 0 && History.AtLaunch,
                     $"turned {turned} ({string.Join(",", LoadOrder.CopyOrderNow().GetValueOrDefault(twinKey) ?? [])}); moves {HistoryBar.Moves().Count}; "
                     + $"at launch {History.AtLaunch}");
@@ -598,9 +598,9 @@ static partial class SelfTest
             CategoryList.Redraw(content);
             await Wait(menu, 0.3);
         }
-        Check("Revert all's checks: the run's state, both undo histories and what Revert all left (its button's state) put back", Same(History.TestNow(), found)
+        Check("Revert All's checks: the run's state, both undo histories and what Revert All left (its button's state) put back", Same(History.TestNow(), found)
             && History.Steps(History.Track.List) == kept.Past[History.Track.List].Count && History.Steps(History.Track.Order) == kept.Past[History.Track.Order].Count
-            && ReferenceEquals(History.TestKeep().Reverted, kept.Reverted), $"{Said(History.CurrentMods())}; left by Revert all {(History.TestKeep().Reverted == null ? "none" : "a state")}");
+            && ReferenceEquals(History.TestKeep().Reverted, kept.Reverted), $"{Said(History.CurrentMods())}; left by Revert All {(History.TestKeep().Reverted == null ? "none" : "a state")}");
     }
 
     // Missing game resources: everything this run used loaded (bar the self-test's own made-up paths, under
@@ -787,7 +787,7 @@ static partial class SelfTest
         var text = string.Join(" | ", popup?.FindChildren("*", "", true, false)
             .Select(n => n is Label l ? l.Text : n is RichTextLabel r ? r.GetParsedText() : "").Where(t => t.Length > 0) ?? []);
         Check("after a recovery, the page shows the notice: the backup's date and the unreadable file's name", popup is NErrorPopup
-            && text.Contains("Error reading your saved data") && text.Contains("October 11, 2026, 22:15") && text.Contains(Path.GetFileName(setAside)) && Store.Notice == null, text);
+            && text.Contains("Error Reading Your Saved Data") && text.Contains("October 11, 2026, 22:15") && text.Contains(Path.GetFileName(setAside)) && Store.Notice == null, text);
         // Its "mod's data folder" opens the data folder.
         var openedFolder = "";
         Store.TestOpenFolder = folder => openedFolder = folder;

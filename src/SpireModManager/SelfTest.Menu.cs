@@ -886,7 +886,7 @@ static partial class SelfTest
             {
                 Press("RelaunchNowButton");
                 await Wait(menu, 0.2);
-                Check("its Relaunch anyway reaches the relaunch", relaunches == 1, $"{relaunches} relaunches");
+                Check("its Relaunch Anyway reaches the relaunch", relaunches == 1, $"{relaunches} relaunches");
                 return;
             }
 
@@ -898,7 +898,7 @@ static partial class SelfTest
             var text = MenuButtonText(menu);
             Press("DisableBrokenButton");
             await Wait(menu, 0.3);
-            Check("from the main menu, Disable mods that can't load: off, the profile and the dot follow, then a plain Relaunch",
+            Check("from the main menu, Disable Mods That Can't Load: off, the profile and the dot follow, then a plain Relaunch",
                 !Copies.Ticked(addon) && Profiles.Edited && dot.Visible == ModEntry.HasPendingChanges()
                 && Dialog()?.FindChild("RelaunchNowButton", true, false) is Button { Text: "Relaunch Game" }, Body());
             Check("the main menu button's count follows a change made on the main menu, as wide as its words", MenuButtonText(menu) == MenuButtonExpected()
@@ -1056,7 +1056,7 @@ static partial class SelfTest
         var parsed = string.Join(" | ", NModalContainer.Instance?.OpenModal is Node shown
             ? shown.FindChildren("*", "RichTextLabel", true, false).OfType<RichTextLabel>().Select(r => r.GetParsedText()) : []);
         Check("the notice: its title, the changes by name, a version's bracket as text, Restore and Keep", LaunchGuard.Notice == null
-            && texts.Contains("The last launch stopped before the main menu") && texts.Contains("Test Framework") && parsed.Contains("(updated: 1.0 → 1.1 [b])")
+            && texts.Contains("The Last Launch Stopped Before the Main Menu") && texts.Contains("Test Framework") && parsed.Contains("(updated: 1.0 → 1.1 [b])")
             && texts.Contains("SmmTestNew") && texts.Split(" | ").Contains("Restore") && texts.Contains("Keep"), $"{texts} || {parsed}");
         CheckMark("launch notice", NModalContainer.Instance?.OpenModal as Control);
         await Capture(menu, outDir, "1e-launch-notice");
@@ -1299,16 +1299,16 @@ static partial class SelfTest
                 $"{dialogBox}; {words?.GetContentHeight()} tall in {words?.Size}");
             Press("NoButton");
             await Wait(menu, 0.3);
-            Check("the dialog after a failed start: its title, the game's own message (marked as the game's), what changed, Quit and Restore and restart; "
+            Check("the dialog after a failed start: its title, the game's own message (marked as the game's), what changed, Quit and Restore and Restart; "
                 + "Quit writes no list, deletes the launch's record and quits",
-                asked.IsCompleted && texts.Contains("The game couldn't start") && texts.Contains(gamesMessage) && texts.Contains("Test Fixes") && texts.Contains("Restore and restart")
+                asked.IsCompleted && texts.Contains("The Game Couldn't Start") && texts.Contains(gamesMessage) && texts.Contains("Test Fixes") && texts.Contains("Restore and Restart")
                 && quits == 1 && relaunches == 0 && Copies.Ticked(fixes) && !File.Exists(pendingPath),
                 $"{texts}; quits {quits}, relaunches {relaunches}, record left {File.Exists(pendingPath)}");
             asked = LaunchGuard.AskAfterCrash(game, new LaunchGuard.Crash(offer, null, null, offer.Working));
             await Wait(menu, 0.8);
             Press("YesButton");
             await Wait(menu, 0.3);
-            Check("the dialog after a failed start: Restore and restart writes the working list (Test Fixes off again), then relaunches",
+            Check("the dialog after a failed start: Restore and Restart writes the working list (Test Fixes off again), then relaunches",
                 asked.IsCompleted && relaunches == 1 && quits == 1 && !Copies.Ticked(fixes), $"quits {quits}, relaunches {relaunches}, Test Fixes on {Copies.Ticked(fixes)}");
 
             // Where the game's text can't load (a mod broke it): Godot's plain dialog, in English.
@@ -1320,15 +1320,15 @@ static partial class SelfTest
             var plain = PlainTexts();
             Answer(AcceptDialog.SignalName.Canceled);
             await Wait(menu, 0.3);
-            Check("the plain dialog after a failed start (no game text): its title, the game's own message in English, what changed, Quit and Restore and restart; "
+            Check("the plain dialog after a failed start (no game text): its title, the game's own message in English, what changed, Quit and Restore and Restart; "
                 + "Quit writes nothing and quits",
-                asked.IsCompleted && plain.Contains("The game couldn't start") && plain.Contains(gamesMessagePlain) && plain.Contains("Test Fixes (enabled)") && plain.Contains("Restore and restart")
+                asked.IsCompleted && plain.Contains("The Game Couldn't Start") && plain.Contains(gamesMessagePlain) && plain.Contains("Test Fixes (enabled)") && plain.Contains("Restore and Restart")
                 && plain.Contains("Quit") && quits == 2 && relaunches == 1 && Copies.Ticked(fixes), $"{plain}; quits {quits}, relaunches {relaunches}");
             asked = LaunchGuard.AskAfterCrash(game, new LaunchGuard.Crash(offer, null, null, offer.Working));
             await Wait(menu, 0.5);
             Answer(AcceptDialog.SignalName.Confirmed);
             await Wait(menu, 0.3);
-            Check("the plain dialog after a failed start: Restore and restart writes the working list, then relaunches; the dialog goes",
+            Check("the plain dialog after a failed start: Restore and Restart writes the working list, then relaunches; the dialog goes",
                 asked.IsCompleted && relaunches == 2 && quits == 2 && !Copies.Ticked(fixes) && root.GetNodeOrNull(LaunchGuard.PlainDialogName) == null,
                 $"quits {quits}, relaunches {relaunches}, Test Fixes on {Copies.Ticked(fixes)}, dialog left {root.GetNodeOrNull(LaunchGuard.PlainDialogName) != null}");
             // Mod Doctor's suspects (made up: Test UI, which this launch has on, among them, ours left out as we read them
@@ -1367,8 +1367,8 @@ static partial class SelfTest
             var suspectsCard = popup?.GetNodeOrNull<RichTextLabel>("VerticalPopup/Description") is { } description
                 ? await LinkCard(description, "spire-mod-manager-more-suspects") : "";
             Check("the dialog with Mod Doctor's suspects, ours left out: three named, the rest counted as a link whose card names them; a third button, "
-                + "\"Disable suspect mods and restart\", a quiet orange link under Quit and Restore and restart, centred",
-                third is LinkButton { Visible: true, Text: "Disable suspect mods and restart" } && between && suspectsLine.Contains("Test UI")
+                + "\"Disable Suspect Mods and Restart\", a quiet orange link under Quit and Restore and Restart, centred",
+                third is LinkButton { Visible: true, Text: "Disable Suspect Mods and Restart" } && between && suspectsLine.Contains("Test UI")
                 && suspectsLine.Contains("Test Fixes") && suspectsLine.Contains("2 more") && !suspectsLine.Contains("SSMM")
                 && suspectsCard.Contains("Test Framework") && suspectsCard.Contains("SmmTestNotThere") && !suspectsCard.Contains("Test Fixes"),
                 $"third {third != null}, between {between}; {suspectTexts}; card: {suspectsCard}");
@@ -1393,7 +1393,7 @@ static partial class SelfTest
             if ((NModalContainer.Instance?.OpenModal as Node)?.FindChild(LaunchGuard.LinkName, true, false) is BaseButton suspectsButton)
                 suspectsButton.EmitSignal(BaseButton.SignalName.Pressed);
             await Wait(menu, 0.3);
-            Check("Disable suspect mods and restart: this launch's list with Test UI, Test Fixes and Test Framework off (not ours, not Mod Doctor, "
+            Check("Disable Suspect Mods and Restart: this launch's list with Test UI, Test Fixes and Test Framework off (not ours, not Mod Doctor, "
                 + "nothing added for a mod not installed), then a restart; the launch's record goes",
                 asked.IsCompleted && relaunches == 3 && quits == 3 && AllOff("SmmTestUi") && AllOff("SmmTestFixes")
                 && (!libWasOn || AllOff("SmmTestLib")) && Listed(ModEntry.ModId, true) && !settings.ModList.Any(e => e.Id == "SmmTestNotThere")
@@ -1405,7 +1405,7 @@ static partial class SelfTest
             asked = LaunchGuard.AskAfterCrash(game, new LaunchGuard.Crash(offer, null, null, offer.Working));
             await Wait(menu, 0.5);
             var plainDialog = root.GetNodeOrNull<ConfirmationDialog>(LaunchGuard.PlainDialogName);
-            var plainThird = plainDialog?.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Disable suspect mods and restart") == true;
+            var plainThird = plainDialog?.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Disable Suspect Mods and Restart") == true;
             plainDialog?.EmitSignal(AcceptDialog.SignalName.CustomAction, LaunchGuard.LinkAction);
             await Wait(menu, 0.3);
             Check("the plain dialog with suspects: the third button, which turns them off and restarts",

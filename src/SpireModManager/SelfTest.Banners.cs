@@ -51,7 +51,7 @@ static partial class SelfTest
             && Row("SmmTestUi")?.Mod is { } ui && SpireModManager.Search.Matches(ui, "#unmet") && !SpireModManager.Search.Matches(lib, "#unmet"),
             $"{string.Join(" | ", asMeant.Wrong)}; found {asMeant.Found}");
         var after = ButtonsAfterText(warning);
-        Check("main list banner: Go to, Show and Enable required mods right after its text", after.Ok
+        Check("main list banner: Go to, Show and Enable Required Mods right after its text", after.Ok
             && warning?.FindChild("EnableNeededButton", true, false) is Control { Visible: true }, after.Detail);
         await Capture(screen, outDir, "2b-list-banner");
         // Its Go to steps through both sides (the mods that won't load, the disabled one they need) as the list shows them,
@@ -181,7 +181,7 @@ static partial class SelfTest
         if (fixes != null)
             Dependencies.Set([fixes], fixesOn, screen);
         await Wait(menu, 0.3);
-        Check("main list banner: its Show under Show: Enabled shows all its mods (the choice back to All); its Enable required mods then keeps them on "
+        Check("main list banner: its Show under Show: Enabled shows all its mods (the choice back to All); its Enable Required Mods then keeps them on "
             + "screen under the search, a need's own need too", choiceAfter == ListFilter.Choice.All && libShown && libOn && stayed && fixesListed && boxKept == problems,
             $"choice {choiceAfter}, Test Framework shown {libShown}, Test Fixes {fixesListed}; after Enable: Test Framework on {libOn}, stayed {stayed} (gone {gone}), box \"{boxKept}\"");
 
@@ -274,7 +274,7 @@ static partial class SelfTest
         await Wait(menu, 0.3);
         screen.FindChild("EnableNeededButton", true, false)?.EmitSignal(BaseButton.SignalName.Pressed);
         await Wait(menu, 0.3);
-        Check("Enable required mods turns it on, banner says no more", Copies.Ticked(lib) && tickbox.IsTicked
+        Check("Enable Required Mods turns it on, banner says no more", Copies.Ticked(lib) && tickbox.IsTicked
             && screen.FindChild("EnableNeededButton", true, false) == null
             && (screen.FindChild("OrderProblems", true, false) as Label)?.Text.Contains("is disabled") != true);
         History.Undo();
@@ -582,17 +582,17 @@ static partial class SelfTest
             sourceLines == sourceExpected, $"{sourceLines} (expected {sourceExpected})");
         Check("... two copies of it from one source (the made-up copy made local): the copy running loads, the game's pick, and the other's line gives no "
             + "reason (neither the copy installed first nor a higher version)", sameLines == sameExpected, $"{sameLines} (expected {sameExpected})");
-        if (border.FindChild(PageBar.Name, true, false)?.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Disable all") is { } disableAll)
+        if (border.FindChild(PageBar.Name, true, false)?.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Disable All") is { } disableAll)
         {
             disableAll.EmitSignal(BaseButton.SignalName.Pressed);
             await Wait(menu, 0.3);
             var bothStay = Copies.Ticked(self) && Copies.Ticked(copy) && ourRows.All(r => Tickbox(r).IsTicked);
             History.Undo();
             await Wait(menu, 0.3);
-            Check("... Disable all keeps both on (undone)", bothStay && Copies.Ticked(self) && Copies.Ticked(copy), string.Join(" | ", ourRows.Select(Box)));
+            Check("... Disable All keeps both on (undone)", bothStay && Copies.Ticked(self) && Copies.Ticked(copy), string.Join(" | ", ourRows.Select(Box)));
         }
         else
-            Check("... Disable all keeps both on: the page bar's Disable all", false);
+            Check("... Disable All keeps both on: the page bar's Disable All", false);
 
         // A selection that has this mod turns it off with the rest (Jordan): the page bar's Disable selected, a picked row's
         // box, the bulk menu's Disable selected; each undone. This local copy and a mod installed once, picked.
@@ -605,7 +605,7 @@ static partial class SelfTest
             await Wait(menu, 0.2);
             var said = new List<string>();
             var disableSelected = border.FindChild(PageBar.Name, true, false)?.FindChildren("*", "Button", true, false).OfType<Button>()
-                .FirstOrDefault(b => b.Text == "Disable selected");
+                .FirstOrDefault(b => b.Text == "Disable Selected");
             disableSelected?.EmitSignal(BaseButton.SignalName.Pressed);
             await Wait(menu, 0.3);
             said.Add($"page bar {BothOff()}");
@@ -620,7 +620,7 @@ static partial class SelfTest
             if (CategoryList.ShowBulkMenu(content) is { } bulk)
             {
                 await Wait(menu, 0.2);
-                MenuPanel.Press(bulk, "Disable selected");
+                MenuPanel.Press(bulk, "Disable Selected");
                 await Wait(menu, 0.3);
             }
             MenuPanel.Close();
@@ -629,7 +629,7 @@ static partial class SelfTest
             await Wait(menu, 0.3);
             Selection.Clear(content, record: false);
             await Wait(menu, 0.2);
-            Check("... a selection that has this mod turns it off with the rest: the page bar's Disable selected, a picked row's box, the bulk menu's "
+            Check("... a selection that has this mod turns it off with the rest: the page bar's Disable Selected, a picked row's box, the bulk menu's "
                 + "(each undone)", disableSelected != null && said.All(s => s.EndsWith(" True")) && Copies.Ticked(self) && Copies.Ticked(other) && Copies.Ticked(copy),
                 $"{string.Join(", ", said)}; button {disableSelected != null}; now {Copies.Ticked(self)}/{Copies.Ticked(other)}/{Copies.Ticked(copy)}");
         }
@@ -661,7 +661,7 @@ static partial class SelfTest
         var runningAlone = Copies.Ticked(self) && !Copies.Ticked(copy) && Banner() == null;
         History.Undo();
         await Wait(menu, 0.3);
-        Check("... every copy of it off: the red banner; its Enable now turns on the copy running alone (not the other); undone, every copy off again",
+        Check("... every copy of it off: the red banner; its Enable Now turns on the copy running alone (not the other); undone, every copy off again",
             allOff && runningAlone && !Copies.Ticked(self) && !Copies.Ticked(copy) && Banner() != null,
             $"all off {allOff}, running alone {runningAlone}; now {Copies.Ticked(self)}/{Copies.Ticked(copy)}, banner {Banner() != null}");
 
@@ -693,12 +693,12 @@ static partial class SelfTest
             History.Undo(); // the second untick
             History.Undo(); // the first
             await Wait(menu, 0.3);
-            Check("... Relaunch with every copy of it off asks first: the dialog says it goes on relaunch and how to get it back, with Enable now "
-                + "(its tip) and Relaunch anyway; Enable now turns on the copy running alone and leaves \"ready\"; Cancel undoes it",
-                asked && askedBody == RelaunchSelfOff && askedButtons == "CancelRelaunchButton \"Cancel\", EnableSelfButton \"Enable now\", RelaunchNowButton \"Relaunch anyway\""
+            Check("... Relaunch with every copy of it off asks first: the dialog says it goes on relaunch and how to get it back, with Enable Now "
+                + "(its tip) and Relaunch Anyway; Enable Now turns on the copy running alone and leaves \"ready\"; Cancel undoes it",
+                asked && askedBody == RelaunchSelfOff && askedButtons == "CancelRelaunchButton \"Cancel\", EnableSelfButton \"Enable Now\", RelaunchNowButton \"Relaunch Anyway\""
                 && enableTip == "Keep SSMM (this mod) enabled" && readyOn && readyBody == Menus.Text("SPIRE_MOD_MANAGER.RELAUNCH_CHECK_OK")
                 && readyButtons == "CancelRelaunchButton \"Cancel\", RelaunchNowButton \"Relaunch Game\"" && cancelled,
-                $"asked {asked}: \"{askedBody}\" [{askedButtons}], tip \"{enableTip}\"; Enable now: on {readyOn}, \"{readyBody}\" [{readyButtons}]; "
+                $"asked {asked}: \"{askedBody}\" [{askedButtons}], tip \"{enableTip}\"; Enable Now: on {readyOn}, \"{readyBody}\" [{readyButtons}]; "
                 + $"cancelled {cancelled}");
             RelaunchCheck.Relaunch(screen);
             await Wait(menu, 0.3);
@@ -727,12 +727,12 @@ static partial class SelfTest
             var atOnceSay = $"one on {oneOn}, now on {Copies.Ticked(self)}/{Copies.Ticked(copy)}, dialog \"{(Dialog() == null ? "none" : Body())}\"";
             var bothExpected = RelaunchCopiesIntro + "\n" + string.Join("\n", Grouped(ModEntry.ModId, (self, true), (copy, false)));
             Check("... Relaunch with both copies of it on asks too, as for any mod's copies: the duplicates alone, grouped under the ID (this one Active, "
-                + "then the other Ignored), nothing about this mod going; Disable unused mods, no Enable now or Disable mods that can't load; with one copy "
+                + "then the other Ignored), nothing about this mod going; Disable Unused Mods, no Enable Now or Disable Mods That Can't Load; with one copy "
                 + "on, Relaunch at once",
                 bothAsked && bothBody == bothExpected
-                && bothButtons == "CancelRelaunchButton \"Cancel\", DisableUnusedButton \"Disable unused mods\", RelaunchNowButton \"Relaunch anyway\"" && atOnce,
+                && bothButtons == "CancelRelaunchButton \"Cancel\", DisableUnusedButton \"Disable Unused Mods\", RelaunchNowButton \"Relaunch Anyway\"" && atOnce,
                 $"asked {bothAsked}: \"{bothBody}\" (expected \"{bothExpected}\") [{bothButtons}]; at once {atOnce} ({relaunches} relaunches; {atOnceSay})");
-            Check("... its Disable unused mods turns off the copy that won't load, not this one, and leaves \"ready\"; Cancel undoes it",
+            Check("... its Disable Unused Mods turns off the copy that won't load, not this one, and leaves \"ready\"; Cancel undoes it",
                 unusedOff && unusedBody == Menus.Text("SPIRE_MOD_MANAGER.RELAUNCH_CHECK_OK")
                 && unusedButtons == "CancelRelaunchButton \"Cancel\", RelaunchNowButton \"Relaunch Game\"" && bothBack,
                 $"off {unusedOff}: \"{unusedBody}\" [{unusedButtons}]; back {bothBack}, now on {Copies.Ticked(self)}/{Copies.Ticked(copy)}");
@@ -763,14 +763,14 @@ static partial class SelfTest
 
         // Disable all, where this mod is among the rows it covers: the page bar's and its category's say it stays on.
         var pageDisable = border.FindChild(PageBar.Name, true, false)?.FindChildren("*", "Button", true, false).OfType<Button>()
-            .FirstOrDefault(b => b.Text == "Disable all");
+            .FirstOrDefault(b => b.Text == "Disable All");
         var header = content.GetChildren().OfType<Control>().FirstOrDefault(c => c.IsInGroup("SpireModManagerCategoryHeader")
             && c.GetIndex() < row.GetIndex() && content.GetChildren().OfType<Control>().Skip(c.GetIndex() + 1).TakeWhile(n => !n.IsInGroup("SpireModManagerCategoryHeader")).Contains(row));
-        var headerDisable = header?.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Disable all");
+        var headerDisable = header?.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Disable All");
         var otherHeader = content.GetChildren().OfType<Control>().Where(c => c.IsInGroup("SpireModManagerCategoryHeader") && c != header)
-            .Select(c => c.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Disable all")).OfType<Button>().FirstOrDefault();
+            .Select(c => c.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "Disable All")).OfType<Button>().FirstOrDefault();
         const string keeps = "SSMM (this mod) will remain enabled";
-        Check("Disable all, where this mod is among them, says it stays on (the page bar's, its category's); another category's says nothing",
+        Check("Disable All, where this mod is among them, says it stays on (the page bar's, its category's); another category's says nothing",
             pageDisable != null && Hover.TipOf(pageDisable) == keeps && headerDisable != null && Hover.TipOf(headerDisable) == keeps
             && (otherHeader == null || Hover.TipOf(otherHeader) == ""),
             $"page \"{(pageDisable == null ? "none" : Hover.TipOf(pageDisable))}\", its header \"{(headerDisable == null ? "none" : Hover.TipOf(headerDisable))}\", "
@@ -785,7 +785,7 @@ static partial class SelfTest
         var first = Banner() is { Visible: true } banner && banner.GetGlobalRect().Position.Y >= search.GetGlobalRect().End.Y
             && new[] { LoadOrder.ManagersName, LoadOrder.WarningName }.Select(n => border.GetNodeOrNull<Control>(n)).OfType<Control>()
                 .All(other => !other.Visible || other.GetGlobalRect().Position.Y >= banner.GetGlobalRect().End.Y);
-        Check("this mod unticked: a red banner, first under the search box, says it and this page go at the relaunch, with Go to (no Show: one mod) and Enable now",
+        Check("this mod unticked: a red banner, first under the search box, says it and this page go at the relaunch, with Go to (no Show: one mod) and Enable Now",
             !Copies.Ticked(self) && first && text == "SSMM (this mod) will be disabled on relaunch, and this menu will no longer be accessible until enabled again"
             && Banner()?.FindChild("GoToSelfButton", true, false) is Button && Banner()?.FindChild("EnableSelfButton", true, false) is Button enableButton
             && Hover.TipOf(enableButton) == "Keep SSMM (this mod) enabled" && Profiles.OnCount() == on - 1
@@ -800,7 +800,7 @@ static partial class SelfTest
         Check("its Go to goes to this mod's row", CategoryList.Selected == self, CategoryList.Selected?.manifest?.id ?? "none");
         Banner()?.FindChild("EnableSelfButton", true, false)?.EmitSignal(BaseButton.SignalName.Pressed);
         await Wait(menu, 0.3);
-        Check("Enable now turns it on and takes the banner away", Copies.Ticked(self) && tickbox.IsTicked && Banner() == null && Profiles.OnCount() == on,
+        Check("Enable Now turns it on and takes the banner away", Copies.Ticked(self) && tickbox.IsTicked && Banner() == null && Profiles.OnCount() == on,
             $"on {Copies.Ticked(self)}, ticked {tickbox.IsTicked}, banner {Banner() != null}");
         tickbox.IsTicked = false;
         tickbox.EmitSignal(NTickbox.SignalName.Toggled, tickbox);

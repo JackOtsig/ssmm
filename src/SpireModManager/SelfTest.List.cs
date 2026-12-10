@@ -2465,9 +2465,9 @@ static partial class SelfTest
             var hint = border.GetNode<Control>(LoadOrder.AutoSortHintName);
             var (at, sort, search, list) = (hint.GetGlobalRect(), border.GetNode<Control>(LoadOrder.AutoSortName).GetGlobalRect(),
                 border.GetNode<Control>("SpireModManagerSearch").GetGlobalRect(), border.GetNode<Control>("ModsScrollContainer").GetGlobalRect());
-            Check($"{when}: Auto sort's hint level with the search box, left of Auto sort, above the rows", hint.Visible
+            Check($"{when}: Auto Sort's hint level with the search box, left of Auto Sort, above the rows", hint.Visible
                 && Math.Abs(at.GetCenter().Y - search.GetCenter().Y) < 1 && at.End.X <= sort.Position.X && at.End.Y <= list.Position.Y,
-                $"hint {at}, search {search}, Auto sort {sort}, rows from {list.Position.Y}");
+                $"hint {at}, search {search}, Auto Sort {sort}, rows from {list.Position.Y}");
         }
 
         // Straight from the main list, nothing picked (letting go of picked rows redraws on the way, which hid the bug):
@@ -2728,7 +2728,7 @@ static partial class SelfTest
         Check("the order warning is red", Red(BannerFill(screen.FindChild(LoadOrder.WarningName, true, false))),
             $"fill {BannerFill(screen.FindChild(LoadOrder.WarningName, true, false))}");
         var fixAfter = ButtonsAfterText(screen.FindChild(LoadOrder.WarningName, true, false));
-        Check("Load Order: the order warning's Go to, Show and Fix now right after its text", fixAfter.Ok, fixAfter.Detail);
+        Check("Load Order: the order warning's Go to, Show and Fix Now right after its text", fixAfter.Ok, fixAfter.Detail);
         // Its Go to goes to the mod loading too early; its Show finds it ("#order": every row in place, "1 match").
         void OrderPress(string name) => (screen.FindChild(LoadOrder.WarningName, true, false)?.FindChild(name, true, false) as BaseButton)
             ?.EmitSignal(BaseButton.SignalName.Pressed);
@@ -2760,8 +2760,8 @@ static partial class SelfTest
         Check("bad order: hidden tags on the list as it is (Test Content #order and #moved), each finding the rows it means",
             asMeant.Wrong.Count == 0 && SpireModManager.Search.Matches(dependent, "#order") && SpireModManager.Search.Matches(dependent, "#moved")
             && !SpireModManager.Search.Matches(lib, "#order"), $"{string.Join(" | ", asMeant.Wrong)}; found {asMeant.Found}");
-        Check("Auto sort has its hint", screen.FindChild("AutoSortHint", true, false) is Label { Visible: true } hintLabel && hintLabel.Text.Contains("compatibility"));
-        Check("order warning and Auto sort stay above the list, outside its scrolling",
+        Check("Auto Sort has its hint", screen.FindChild("AutoSortHint", true, false) is Label { Visible: true } hintLabel && hintLabel.Text.Contains("compatibility"));
+        Check("order warning and Auto Sort stay above the list, outside its scrolling",
             screen.FindChild("OrderProblems", true, false) is Node warning && !content.IsAncestorOf(warning)
             && screen.FindChild("AutoSortButton", true, false) is Control { Visible: true } sort && !content.IsAncestorOf(sort));
         await Capture(screen, outDir, "12-order-problem");
@@ -2969,7 +2969,7 @@ static partial class SelfTest
         Check("searching: the bar says it acts on the matches", (Bar()?.FindChild("Scope", true, false) as Label)?.Text.StartsWith("Search matches") == true);
         Press("DisableAllButton");
         await Wait(menu, 0.3);
-        Check("Disable all turns off just the matches", matched.All(m => !Copies.Ticked(m)) && others.All(p => Copies.Ticked(p.Key) == p.Value),
+        Check("Disable All turns off just the matches", matched.All(m => !Copies.Ticked(m)) && others.All(p => Copies.Ticked(p.Key) == p.Value),
             string.Join(", ", matched.Select(m => m.manifest?.id)));
         History.Undo();
         await Wait(menu, 0.3);
@@ -2978,10 +2978,10 @@ static partial class SelfTest
 
         Press("CollapseAllButton");
         await Wait(menu, 0.3);
-        Check("Collapse all closes every category", Store.Data.Categories.All(c => c.Collapsed) && Store.Data.UncategorizedCollapsed && Rows().All(r => !r.Visible));
+        Check("Collapse All closes every category", Store.Data.Categories.All(c => c.Collapsed) && Store.Data.UncategorizedCollapsed && Rows().All(r => !r.Visible));
         Press("ExpandAllButton");
         await Wait(menu, 0.3);
-        Check("Expand all opens them again", Store.Data.Categories.All(c => !c.Collapsed) && !Store.Data.UncategorizedCollapsed && Rows().Any(r => r.Visible));
+        Check("Expand All opens them again", Store.Data.Categories.All(c => !c.Collapsed) && !Store.Data.UncategorizedCollapsed && Rows().Any(r => r.Visible));
         // A header's click folds its category and the bar's Expand all follows at once; while searching every category
         // shows open, so a click there folds nothing out of sight.
         if (Store.Data.Categories.FirstOrDefault(c => Rows().Any(r => Store.InfoFor(r.Mod)?.Category == c.Name)) is { } folding)
@@ -3000,8 +3000,8 @@ static partial class SelfTest
             await Wait(menu, 0.3);
             ClickHeader();
             await Wait(menu, 0.3);
-            Check("a header's click folds its category and the bar's Expand all comes on; while searching it folds nothing",
-                !foldedSearching && folding.Collapsed && ExpandAll() is { Disabled: false }, $"searching {foldedSearching}, then {folding.Collapsed}, Expand all off {ExpandAll()?.Disabled}");
+            Check("a header's click folds its category and the bar's Expand All comes on; while searching it folds nothing",
+                !foldedSearching && folding.Collapsed && ExpandAll() is { Disabled: false }, $"searching {foldedSearching}, then {folding.Collapsed}, Expand All off {ExpandAll()?.Disabled}");
             ClickHeader();
             await Wait(menu, 0.3);
         }
@@ -3009,9 +3009,9 @@ static partial class SelfTest
             Results.Add("SKIP a header's click: no category holds a mod");
 
         var headerButtons = (Header(content, Store.Data.Categories.First().Name) as Node)?.GetNodeOrNull("Actions")?.GetChildren().OfType<Button>().Select(b => b.Text).ToList() ?? [];
-        Check("category headers: Enable all, Disable all inline, last", headerButtons.TakeLast(2).SequenceEqual(["Enable all", "Disable all"]), string.Join(",", headerButtons));
+        Check("category headers: Enable All, Disable All inline, last", headerButtons.TakeLast(2).SequenceEqual(["Enable All", "Disable All"]), string.Join(",", headerButtons));
         var uncategorized = (content.GetNodeOrNull("Uncategorized")?.GetNodeOrNull("Actions")?.GetChildren().OfType<Button>().Select(b => b.Text).ToList()) ?? [];
-        Check("Uncategorized: just Enable all, Disable all", uncategorized.SequenceEqual(["Enable all", "Disable all"]), string.Join(",", uncategorized));
+        Check("Uncategorized: just Enable All, Disable All", uncategorized.SequenceEqual(["Enable All", "Disable All"]), string.Join(",", uncategorized));
         var author = Rows().FirstOrDefault(r => r.Mod?.manifest?.id == "SmmTestFixes")?.GetNodeOrNull<Label>("SpireModManagerStrip/Author")?.Text;
         Check("the author at the end of the row's line", author == "symphony", author ?? "none");
 
@@ -3288,7 +3288,7 @@ static partial class SelfTest
             await Tick(keptRow, false);
             stayed = keptRow.Visible;
             await Press("DisableAllButton");
-            Check("Show: Enabled, a mod unticked (kept), Disable all: it goes at once with the rest", stayed && Off(kept)
+            Check("Show: Enabled, a mod unticked (kept), Disable All: it goes at once with the rest", stayed && Off(kept)
                 && !keptRow.Visible && Shown().SequenceEqual(Where(On)), $"kept {stayed}; {Say()}");
             History.Undo(); // Disable all
             History.Undo(); // the untick
@@ -3310,7 +3310,7 @@ static partial class SelfTest
             var twin = wereOff.FirstOrDefault(m => Copies.Twins(m).Count > 0);
             var (loadsWas, offWas) = (twin?.manifest?.id is { } twinId ? LoadingCopy(twinId) : null, CopiesOff());
             await Press("EnableAllButton");
-            Check("Show: Disabled, Enable all: just the mods shown, which then go; no other copy turns off (the one loading still loads, the higher version)",
+            Check("Show: Disabled, Enable All: just the mods shown, which then go; no other copy turns off (the one loading still loads, the higher version)",
                 wereOff.All(On) && others.All(p => On(p.Key) == p.Value) && Shown().Count == 0 && Scope() == "All disabled (0)"
                 && (twin?.manifest?.id is not { } turnedId || turnedId != TwinId || LoadingCopy(turnedId) == loadsWas && Copies.Ticked(twin)),
                 $"{Say()}; copy {Copies.KeyOf(twin)}, loads {(twin?.manifest?.id is { } shownId ? LoadingCopy(shownId) : null)} (was {loadsWas})");
@@ -3321,7 +3321,7 @@ static partial class SelfTest
                 && (twin?.manifest?.id is not { } backId || LoadingCopy(backId) == loadsWas), Say());
         }
         else
-            Results.Add("SKIP list filters, Enable all: no disabled mod");
+            Results.Add("SKIP list filters, Enable All: no disabled mod");
 
         // A profile switched to under Enabled: the mods it turns off go at once, as for Enable all (its tickboxes fire no
         // toggle, so the switch redraws the list itself); switched back, they show again.
