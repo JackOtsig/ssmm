@@ -348,7 +348,7 @@ static class ProfileShare
         preview.MetaClicked += meta =>
         {
             if (meta.AsString() is var link && ProfileCsv.IsWorkshopLink(link))
-                OS.ShellOpen(link);
+                Links.Open(link);
         };
         area.AddChild(preview);
 

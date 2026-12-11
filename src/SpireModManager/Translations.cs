@@ -88,8 +88,8 @@ static class Translations
         }
     }
 
-    // The main menu button's "Open translations folder": creates it with the example if needed, then opens it.
-    public static void Open()
+    // The main menu button's "Copy translations folder path": creates it with the example if needed, then copies where it is.
+    public static void CopyPath()
     {
         try
         {
@@ -103,11 +103,11 @@ static class Translations
                 return;
             }
 #endif
-            OS.ShellOpen(folder);
+            Links.Copy(folder);
         }
         catch (Exception e)
         {
-            Log.Error($"[{ModEntry.ModId}] Could not open the translations folder: {e}");
+            Log.Error($"[{ModEntry.ModId}] Could not make the translations folder: {e}");
         }
     }
 

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Godot;
 using HarmonyLib;
@@ -67,14 +66,8 @@ static class LoadingNote
         }
     }
 
-    // Seconds since the game's process started: the black screen starts with it.
-    static double Since() => (DateTime.Now - Started.Value).TotalSeconds;
-
-    static readonly Lazy<DateTime> Started = new(() =>
-    {
-        using var self = Process.GetCurrentProcess();
-        return self.StartTime;
-    });
+    // Seconds since the engine started, just after the game's process and the black screen.
+    static double Since() => Time.GetTicksMsec() / 1000.0;
 
     // The mods the game is loading this launch: all but the ones off (Disabled, and DisabledDuplicate where the game has
     // it).

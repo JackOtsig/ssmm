@@ -2712,7 +2712,7 @@ static partial class SelfTest
         }
         await Wait(menu, 0.3);
         var facts = PanelScroll.Description(panel).Text;
-        Check("panel: required for, Open Folder", facts.Contains("Required for")
+        Check("panel: required for, Copy Path", facts.Contains("Required for")
             && facts.Contains("Test Content") && facts.Contains("Test UI") && panel.GetNode<Control>("OpenFolderButton").Visible, facts);
 
         // Force a bad order (as an old saved list might have): the needing mod above its framework.

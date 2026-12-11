@@ -401,7 +401,7 @@ static class Layout
     }
 
     // Places the info panel's parts: the head (title, source, facts) beside a large thumbnail, the scrolling box below
-    // (the description, other mods' parts and the player's fields: PanelScroll), then Open Folder. The changes list's
+    // (the description, other mods' parts and the player's fields: PanelScroll), then Copy Path. The changes list's
     // Back button pushes them down.
     public static void PlaceInfo(Control info)
     {

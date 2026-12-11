@@ -54,11 +54,12 @@ The mod also reads a translation from one file, with no build: the quickest way 
 translation kept outside this repository is installed. Drop-in files may come from anywhere, AI-made ones included,
 such as those the author hosts outside this repository; they are not reviewed.
 
-1. On the main menu, right-click the SSMM button and choose **Open translations folder**.
+1. On the main menu, right-click the SSMM button and choose **Copy translations folder path**, then paste it into
+   your file browser's address bar.
 2. Put the file there, named with the game's language code (table below): `zhs.json` for Simplified Chinese. It holds
    the same as `localization/eng/settings_ui.json`, with the values translated. All our text is in that one file.
-   Opened from that menu, the folder has `example-eng.json`: every English text, ready to copy, rename and translate,
-   with the language codes at its top. The example itself is never loaded. Each time the folder is opened from that
+   That menu also puts `example-eng.json` there: every English text, ready to copy, rename and translate,
+   with the language codes at its top. The example itself is never loaded. Each time you use that
    menu, the example is brought up to date with the mod, until you edit it.
    Only the languages in the game's own language setting work.
 3. Switch the game to that language. If it's in that language already, relaunch it.

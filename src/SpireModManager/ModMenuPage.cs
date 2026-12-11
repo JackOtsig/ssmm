@@ -16,8 +16,12 @@ static class ModMenuPage
         return "Copied. Paste it with Ctrl+V.";
     }
 
-    [DisplayName("Open the log folder"), Description("The newest log is godot.log. Logs can show your Windows user name.")]
-    public static void OpenLogs() => OS.ShellOpen(Path.Combine(OS.GetUserDataDir(), "logs"));
+    [DisplayName("Copy the log folder's path"), Description("Paste it into your file browser's address bar. The newest log is godot.log. Logs can show your Windows user name.")]
+    public static string CopyLogPath()
+    {
+        DisplayServer.ClipboardSet(Path.Combine(OS.GetUserDataDir(), "logs"));
+        return "Copied. Paste it with Ctrl+V.";
+    }
 
     public static string Report()
     {

@@ -11,14 +11,17 @@ internal static class ModMenuPage
     [DisplayName("Skip the intro")]
     public static bool SkipIntro { get; set; } = true;
 
-    [DisplayName("Open the log folder"), Description("The newest log is godot.log.")]
-    public static string OpenLogs()
+    [DisplayName("Copy the log folder's path"), Description("The newest log is godot.log.")]
+    public static string CopyLogPath()
     {
-        Godot.OS.ShellOpen(System.IO.Path.Combine(Godot.OS.GetUserDataDir(), "logs"));
-        return "Opened.";
+        Godot.DisplayServer.ClipboardSet(System.IO.Path.Combine(Godot.OS.GetUserDataDir(), "logs"));
+        return "Copied.";
     }
 }
 ```
+
+The Workshop [rejects mods](https://megacrit.com/sts2-mod-rules/) that start other programs, so a button can't open a
+folder with `OS.ShellOpen`. For web pages there's the game's `ModHelper.OpenLink`.
 
 Public static properties with a public get and set are settings. Public static methods with a `[DisplayName]` and no
 parameters are buttons in the Control Panel, which SSMM calls actions. Both appear in the order you write them.
@@ -195,8 +198,8 @@ in the log for this line, which names every mod with a page by its id:
 [INFO] [SSMM] Mod pages: YourMod (3 settings, 1 actions), SSMM (0 settings, 2 actions)
 ```
 
-The log is `godot.log` in the game's `logs` folder (`%APPDATA%\SlayTheSpire2\logs` on Windows). "Open the log folder",
-under SSMM in the Control Panel, opens it.
+The log is `godot.log` in the game's `logs` folder (`%APPDATA%\SlayTheSpire2\logs` on Windows). "Copy the log
+folder's path", under SSMM in the Control Panel, copies where that is.
 
 ## Settings
 

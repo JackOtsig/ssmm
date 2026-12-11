@@ -107,7 +107,7 @@ static partial class SelfTest
             await Wait(menu, 0.3);
             var folder = info.GetNode<Control>("OpenFolderButton");
             var button = Button();
-            Check("Settings: the button right of Open Folder, its tip naming the library", button is { Visible: true } && !Greyed(button) && folder.Visible
+            Check("Settings: the button right of Copy Path, its tip naming the library", button is { Visible: true } && !Greyed(button) && folder.Visible
                 && button.OffsetLeft == folder.OffsetRight + 12 && !button.GetGlobalRect().Intersects(folder.GetGlobalRect())
                 && Hover.TipOf(button) == "Change this mod's settings (BaseLib)",
                 $"button {button?.Visible} at {button?.OffsetLeft}, folder {folder.Visible} to {folder.OffsetRight}; tip {(button == null ? "" : Hover.TipOf(button))}");

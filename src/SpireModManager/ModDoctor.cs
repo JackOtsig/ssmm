@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -184,10 +183,11 @@ static class ModDoctor
         }
         if (json == null || (int?)json["version"] != 1)
             return null;
-        using var self = Process.GetCurrentProcess();
+        // When the engine started, seconds after the process did.
+        var engineStart = DateTime.UtcNow - TimeSpan.FromMilliseconds(Time.GetTicksMsec());
         if ((int?)json["processId"] != System.Environment.ProcessId
             || !DateTime.TryParse((string?)json["processStartUtc"], null, DateTimeStyles.RoundtripKind, out var started)
-            || Math.Abs((started.ToUniversalTime() - self.StartTime.ToUniversalTime()).TotalSeconds) > 2)
+            || Math.Abs((started.ToUniversalTime() - engineStart).TotalSeconds) > 30)
             return null;
         if (json["fatal"] is not JsonObject fatal)
             return (false, Findings.None);

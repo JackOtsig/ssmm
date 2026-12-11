@@ -3,9 +3,9 @@ using Godot;
 namespace SpireModManager;
 
 // The external-link mark (Icons.ExternalLink) after the text of what takes the player out of the game: the info
-// panel's Workshop link and Changelog, an import's Workshop links, Open translations folder. As tall as the text's
+// panel's Workshop link and Changelog, an import's Workshop links. As tall as the text's
 // capitals, a no-break space after it, in its colour. It's part of the link, so hovering or clicking it is hovering or
-// clicking the link, and nothing around the link moves but by its width. Not on Open Folder, a copy of the game's Get
+// clicking the link, and nothing around the link moves but by its width. Not on Copy Path, a copy of the game's Get
 // Mods button (no room in its art, and the game's own has none), nor in the data notice's folder link (the game's
 // popup, whose text sizes itself).
 static class LinkMark

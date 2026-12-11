@@ -818,8 +818,8 @@ static partial class SelfTest
         var popup = await ButtonMenu(menu, button);
         var labels = popup == null ? [] : MenuPanel.Labels(popup);
         var manage = $"Manage mods{(ModEntry.FailedPatches.Contains(nameof(ShortcutsPatch)) ? "" : $" ({OS.GetKeycodeString(ShortcutsPatch.ManagerKey)})")}";
-        Check("main menu button's menu: Manage mods (with its key), Move button, Reset position, Open translations folder, Relaunch game",
-            labels.SequenceEqual([manage, "Move button", "Reset position", "Open translations folder", "Relaunch game"]), string.Join(", ", labels));
+        Check("main menu button's menu: Manage mods (with its key), Move button, Reset position, Copy translations folder path, Relaunch game",
+            labels.SequenceEqual([manage, "Move button", "Reset position", "Copy translations folder path", "Relaunch game"]), string.Join(", ", labels));
         if (popup == null)
             return;
         string? Label(Node item) => item.IsInGroup(MenuPanel.ItemGroup) ? (string)item.GetMeta("label") : null;
@@ -854,11 +854,11 @@ static partial class SelfTest
             && !menu.SubmenuStack.SubmenusOpen && !menu.HasNode(MenuButton.MoveLayerName) && Store.Data.MenuButtonAt == placed
             && menu.GetTree().Root.GetNodeOrNull(RelaunchCheck.Name) == null, $"sent to {top?.GetGlobalRect().GetCenter()}, the mouse at {mouse}");
 
-        // The divider: the one entry between Open translations folder and Relaunch game, a line under the first and above
+        // The divider: the one entry between Copy translations folder path and Relaunch game, a line under the first and above
         // the second.
-        var above = items.FindIndex(i => Label(i) == "Open translations folder");
+        var above = items.FindIndex(i => Label(i) == "Copy translations folder path");
         var divider = above >= 0 && above + 2 < items.Count && Label(items[above + 2]) == "Relaunch game" ? items[above + 1] : null;
-        Check("a divider right under Open translations folder, above Relaunch game", divider != null && Label(divider) == null
+        Check("a divider right under Copy translations folder path, above Relaunch game", divider != null && Label(divider) == null
             && divider.FindChildren("*", "ColorRect", true, false).Count == 1
             && divider.GetGlobalRect().Position.Y >= items[above].GetGlobalRect().End.Y
             && divider.GetGlobalRect().End.Y <= items[above + 2].GetGlobalRect().Position.Y,
@@ -1454,9 +1454,8 @@ static partial class SelfTest
         }
     }
 
-    // The main menu button's Open translations folder: the folder, in our data folder beside manager.json, is made if it
-    // isn't there (a fresh sandbox has none; an empty one is removed first) and handed to the system's file browser (to Translations.TestOpen here, so
-    // no window opens).
+    // The main menu button's Copy translations folder path: the folder, in our data folder beside manager.json, is made if it
+    // isn't there (a fresh sandbox has none; an empty one is removed first) and its path is copied (handed to Translations.TestOpen here).
     static async Task TestTranslationsFolder(NMainMenu menu)
     {
         if (menu.GetNodeOrNull<Control>("SpireModManagerMenuButton") is not { } button)
@@ -1471,27 +1470,10 @@ static partial class SelfTest
         {
             if (await ButtonMenu(menu, button) is { } popup)
             {
-                // It opens the system's file browser (#126): the external-link mark after its label, in the label's
-                // colour, and only there in the menu.
-                var labels = popup.FindChildren("*", "Label", true, false).OfType<Label>().ToList();
-                var item = labels.FirstOrDefault(l => l.Text == "Open translations folder");
-                var mark = item == null ? null : LinkMark.Rect(item);
-                var itemSize = item?.GetThemeFontSize("font_size") ?? 0;
-                var itemText = item == null ? 0 : item.GetThemeFont("font").GetStringSize(item.Text, fontSize: itemSize).X;
-                Check("Open translations folder: the external-link mark a small gap after its label, 14 px for its 20 px text; no other item has one",
-                    item != null && itemSize == 20 && mark is { } at && at.Position.X >= itemText + 2 && at.Position.X <= itemText + 7 && at.Size == new Vector2(14, 14)
-                    && at.End.X <= item.Size.X + 0.5f && labels.Where(l => l.IsInGroup(LinkMark.Group)).SequenceEqual([item]),
-                    $"mark {mark} after text {itemText:0.#}, label {item?.Size}; marked: {string.Join(", ", labels.Where(l => l.IsInGroup(LinkMark.Group)).Select(l => l.Text))}");
-                if (item != null)
-                    Results.Add($"INFO Open translations folder's mark: {mark} in its {item.Size} label, the text's baseline "
-                        + $"{LinkMark.Baseline(item, item.Text, item.GetThemeFont("font"), itemSize):0.##} (the font's ascent {item.GetThemeFont("font").GetAscent(itemSize):0.##})");
-                var drawn = item == null ? null : await MarkDrawn(menu, item);
-                Check("Open translations folder's mark: drawn in the label's colour", item != null && drawn == item.GetThemeColor("font_color"),
-                    $"drawn {drawn?.ToString() ?? "nothing"}, label {item?.GetThemeColor("font_color")}");
-                MenuPanel.Press(popup, "Open translations folder");
+                MenuPanel.Press(popup, "Copy translations folder path");
             }
             await Wait(menu, 0.2);
-            Check("Open translations folder: made in the data folder and opened, the menu closed", !before && opened == folder && Directory.Exists(folder)
+            Check("Copy translations folder path: made in the data folder and its path copied, the menu closed", !before && opened == folder && Directory.Exists(folder)
                 && folder.Replace('\\', '/').EndsWith($"/mod_data/{ModEntry.ModId}/translations") && !MenuPanel.IsOpen,
                 $"opened {opened ?? "nothing"}; {folder} there before: {before}");
             // The example: how-to lines, then every English text of ours, under a name no language has.
@@ -1518,14 +1500,14 @@ static partial class SelfTest
             // Written again while it's as we left it (an older version's, say); once edited, it's the player's.
             File.WriteAllText(example, "// an older example\n{}");
             File.SetLastWriteTimeUtc(example, Translations.ExampleTime);
-            Translations.Open();
+            Translations.CopyPath();
             var refreshed = File.ReadAllText(example) == Translations.ExampleText();
             File.WriteAllText(example, "// my translation, started here\n{}");
-            Translations.Open();
+            Translations.CopyPath();
             Check("the example: written again while it's as we left it, kept once it's edited", refreshed
                 && File.ReadAllText(example) == "// my translation, started here\n{}", $"refreshed {refreshed}");
             File.Delete(example);
-            Translations.Open();
+            Translations.CopyPath();
         }
         finally
         {
@@ -1590,7 +1572,7 @@ static partial class SelfTest
         const string Translated = "SPIRE_MOD_MANAGER.RELAUNCH_GAME", LeftOut = "SPIRE_MOD_MANAGER.RESET_POSITION",
             Broken = "SPIRE_MOD_MANAGER.MOVE_BUTTON", Empty = "SPIRE_MOD_MANAGER.MOVE_HINT";
         const string NotOurs = Translated + "X"; // a key mistyped
-        const string Renamed = "SPIRE_MOD_MANAGER.PAGE_DISABLED", Added = "SPIRE_MOD_MANAGER.OPEN_TRANSLATIONS";
+        const string Renamed = "SPIRE_MOD_MANAGER.PAGE_DISABLED", Added = "SPIRE_MOD_MANAGER.COPY_TRANSLATIONS_PATH";
         const string Counted = "SPIRE_MOD_MANAGER.PAGE_ALL", NotText = "SPIRE_MOD_MANAGER.NEEDS_UPDATE";
         // A plural (the game's formatter takes one only of a number; ours pass text) and a misspelled formatter: both parse,
         // and both fail on screen (shown raw, an error logged and reported on every draw).

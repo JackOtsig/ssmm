@@ -3,6 +3,14 @@
 What changed in each Workshop release, for players. Each version's first line is its Workshop change note
 (`changeNote` in `workshop/workshop.json`), word for word.
 
+## SSMM 0.3.2 (2026-12-10)
+
+- works with the Workshop's new rules for mods, which don't let a mod open folders: the buttons that did now copy the
+  folder's path. Includes everything new in 0.3.0 and 0.3.1, which the Workshop held back: settings from other mod
+  libraries, and a look that matches the game
+- links open through the game. On the regular version of the game, which can't do that yet, the link is copied
+- for mod authors: the same rules apply to your buttons. docs/MOD-PAGES.md no longer shows one that opens a folder
+
 ## SSMM 0.3.1 (2026-12-09)
 
 - a new look that matches the game: its stone panels and cloth buttons in the Control Panel, settings and mod list, text

@@ -424,7 +424,7 @@ internal static class Store
                 return;
             }
 #endif
-            OS.ShellOpen(Dir);
+            Links.Copy(Dir);
         };
     }
 

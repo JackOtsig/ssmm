@@ -10,7 +10,7 @@ namespace SpireModManager;
 // hover and carets) naming the active profile and how many mods are on. It always opens our view of the Modding page,
 // as F3 on the main menu does. Lower-left, or wherever the player moved it (right-click > Move button), with the game's
 // notification dot and a "15 mod changes will be applied after a restart" note while a relaunch is pending, its card
-// then ending with the page's summary of the changes. Its right-click menu also opens the translations folder and
+// then ending with the page's summary of the changes. Its right-click menu also copies the translations folder's path and
 // relaunches the game.
 static class MenuButton
 {
@@ -156,8 +156,8 @@ static class MenuButton
                     Store.Save();
                     Place(button);
                 }, Disabled: Store.Data.MenuButtonAt == null),
-                // Where drop-in translations go (Translations), made if needed and opened in the system's file browser.
-                new(Menus.Text("SPIRE_MOD_MANAGER.OPEN_TRANSLATIONS"), Translations.Open, External: true),
+                // Where drop-in translations go (Translations), made if needed, and their path copied.
+                new(Menus.Text("SPIRE_MOD_MANAGER.COPY_TRANSLATIONS_PATH"), Translations.CopyPath),
                 // A divider, then what the Modding page's Relaunch Game does: first the check for mods that won't
                 // load (its dialog over the main menu), then the relaunch. Last and on its own, as with nothing wrong
                 // it quits at once: a slip from the item above shouldn't land on it.

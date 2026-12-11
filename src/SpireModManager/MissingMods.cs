@@ -101,7 +101,7 @@ static class MissingMods
         name.MetaClicked += meta =>
         {
             if (meta.AsString() is var link && ProfileCsv.IsWorkshopLink(link))
-                OS.ShellOpen(link);
+                Links.Open(link);
         };
         row.AddChild(name);
 

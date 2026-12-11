@@ -13,7 +13,7 @@ namespace SpireModManager;
 // The info panel in our views, top to bottom: the head beside the thumbnail (name and version, id and Workshop link,
 // status, author, last update, compatibility); anything wrong; the description (three lines at most: PanelDescription);
 // size, published, subscribers, Workshop tags, modified content (ModifiedContent) and other keywords (the hidden tags);
-// dependencies both ways; the player's Alias, Category, Tags and Note; Open Folder. All under the head scrolls in one
+// dependencies both ways; the player's Alias, Category, Tags and Note; Copy Path. All under the head scrolls in one
 // box (PanelScroll), with a fade at an edge it runs on past (ScrollFade).
 // Vanilla View: the panel exactly as the game makes it.
 static class ModDetails
@@ -127,12 +127,12 @@ static class ModDetails
         Callable.From(() => PlaceFields(container)).CallDeferred();
 
         var folder = container.GetNodeOrNull<Control>("OpenFolderButton") ?? AddButton(container, "OpenFolderButton",
-            "SPIRE_MOD_MANAGER.OPEN_FOLDER", 20, () => OS.ShellOpen(Meta(container, FolderMeta)));
+            "SPIRE_MOD_MANAGER.COPY_PATH", 20, () => Links.Copy(Meta(container, FolderMeta)));
         folder.Visible = Directory.Exists(mod.path);
         PlaceSettings(container, mod);
     }
 
-    // The Settings button (SettingsLink, Jordan 24 Oct): right of Open Folder, or in its place when that one is hidden.
+    // The Settings button (SettingsLink, Jordan 24 Oct): right of Copy Path, or in its place when that one is hidden.
     // Opens the page a library keeps for the mod. Greyed with a tip that says why for a mod with none (Jordan, 24 Oct: the
     // button always shows), and after a press that didn't open its page.
     public const string SettingsName = "SpireModManagerSettingsButton";
@@ -261,7 +261,7 @@ static class ModDetails
             else if (meta.AsString() == ModifiedContent.Meta && ShownChanges.TryGetValue(id, out var shown))
                 ModifiedContent.Show(container, shown.Mod, shown.Changes);
             else if (meta.AsString() is { } page && (page.StartsWith(ProfileCsv.WorkshopPage) || page.StartsWith(WorkshopSearch)))
-                OS.ShellOpen(page); // a required Workshop item or dependency that isn't installed: its page, or the search for it
+                Links.Open(page); // a required Workshop item or dependency that isn't installed: its page, or the search for it
         };
         Hover.WatchLinks(description, Hover.TipName, meta => KeywordsTip(meta) ?? MissingTip(meta), width: 320);
         Hover.WatchLinks(description, "SpireModManagerTagCard",
@@ -974,7 +974,7 @@ static class ModDetails
             if (meta.AsString() is { } target && target.StartsWith("author:"))
                 Search.ByAuthor(container, target[7..], Input.IsKeyPressed(Key.Shift));
             else if (meta.AsString() == "patchnotes" && Meta(container, WorkshopMeta) is { Length: > 0 } workshop)
-                OS.ShellOpen($"https://steamcommunity.com/sharedfiles/filedetails/changelog/{workshop}"); // the shown mod's change notes page
+                Links.Open($"https://steamcommunity.com/sharedfiles/filedetails/changelog/{workshop}"); // the shown mod's change notes page
         };
         Hover.WatchLinks(head, "SpireModManagerTagCard",
             meta => meta.StartsWith("author:") ? Tags.Hint(Menus.Text("SPIRE_MOD_MANAGER.SEARCH_CLICK_TIP")) : null, width: 320);
