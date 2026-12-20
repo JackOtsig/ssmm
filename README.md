@@ -11,7 +11,7 @@ A Slay the Spire 2 mod that replaces the game's modding page. It's a fork of
 
 - **Control Panel:** runs things your mods offer, such as copying your unmodded progress. It's on the modding page and
   in the pause menu.
-- **Mod settings:** a settings page for any mod that has one, from switches to searchable checklists, saved as JSON in that
+- **Mod settings:** a settings page for any mod that has one, from switches to dropdowns and searchable checklists, saved as JSON in that
   mod's own folder. Settings made with BaseLib, ModConfig, JmcModLib, KitLib or RitsuLib are there too.
 - **Mod report:** copies your game version, mods and their errors, to paste when you ask for help.
 

@@ -3,6 +3,14 @@
 What changed in each Workshop release, for players. Each version's first line is its Workshop change note
 (`changeNote` in `workshop/workshop.json`), word for word.
 
+## SSMM 0.4.0 (2026-12-20)
+
+- a mod's settings page can show a long list of choices as a dropdown, with a search box when the list is long
+- settings from ModConfig, JmcModLib and BaseLib that are dropdowns there are dropdowns here too
+- pages made for earlier versions look and work as before
+- for mod authors: level 4 of the page standard adds `Setting(Dropdown = true)`. docs/MOD-PAGES.md has the details,
+  and docs/ModMenu.cs has the new property
+
 ## SSMM 0.3.2 (2026-12-10)
 
 - works with the Workshop's new rules for mods, which don't let a mod open folders: the buttons that did now copy the
