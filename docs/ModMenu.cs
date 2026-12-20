@@ -1,4 +1,4 @@
-// ModMenu.cs, level 3. Optional: copy this file into your mod as it is if your ModMenuPage needs any of it.
+// ModMenu.cs, level 4. Optional: copy this file into your mod as it is if your ModMenuPage needs any of it.
 // SSMM (Slay the Spire Mod Menu) reads these attributes by name, so your mod doesn't reference SSMM and runs the same
 // without it. Keep the namespace and the names.
 // Guide: https://github.com/JackOtsig/ssmm/blob/main/docs/MOD-PAGES.md
@@ -19,6 +19,10 @@ namespace ModMenu
 
         /// <summary>In co-op the host's value is used. SSMM tells the player; sending the value is your mod's job.</summary>
         public bool HostDecides { get; set; }
+
+        /// <summary>Level 4. Its choices (an enum, [AllowedValues] or Choices) in a dropdown instead of a button each:
+        /// for more than a few. An older SSMM shows the buttons.</summary>
+        public bool Dropdown { get; set; }
 
         /// <summary>nameof a static method in the same class, <c>string? Name()</c>. While it returns text, the setting
         /// can't be changed and the text is shown as the reason.</summary>

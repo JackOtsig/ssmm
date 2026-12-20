@@ -22,7 +22,7 @@ static partial class ModPages
 
     // The level of the contract (docs/MOD-PAGES.md) this SSMM speaks, given to a page that has a place for it. Pages of
     // every level up to it work as they did then: what's added has to be something an older SSMM passes over.
-    public const int Level = 3;
+    public const int Level = 4;
     public const string LevelSlot = "MenuApi";
 
     // What came of a change: made and saved; a value the setting doesn't take; made, but it only lasts until the game

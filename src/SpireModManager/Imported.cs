@@ -266,7 +266,7 @@ static partial class Imported
         return new(property.Name, type, owner, get, set)
         {
             Label = label, About = about, Heading = heading, ShownWhen = shown, Default = initial, Resets = resets,
-            Choices = [.. Enum.GetValues(type).Cast<object>()], ChoiceWords = choice => Plain(game($"{named}.{choice}")) ?? choice.ToString() ?? "",
+            Dropdown = true, Choices = [.. Enum.GetValues(type).Cast<object>()], ChoiceWords = choice => Plain(game($"{named}.{choice}")) ?? choice.ToString() ?? "",
         };
     }
 
@@ -330,7 +330,7 @@ static partial class Imported
             new(key, shownAs, owner, () => from(get()), value => set(to(value)))
             {
                 Label = label, About = about, Heading = heading, ShownWhen = shown, Applies = applies, Default = from(initial), Resets = from(initial) != null,
-                Choices = choices, ChoiceWords = choiceWords, Range = range, Step = step, MostLetters = letters, AnyKeys = keys,
+                Choices = choices, ChoiceWords = choiceWords, Dropdown = choices != null, Range = range, Step = step, MostLetters = letters, AnyKeys = keys,
             };
         static object? Same(object? value) => value;
 
@@ -439,7 +439,7 @@ static partial class Imported
                 var options = Get<string[]>(entry, "Options") ?? [];
                 return options.Length == 0 ? null : new(key, typeof(string), id, () => Value(typeof(string)), Set)
                 {
-                    Label = label, About = about, Heading = heading, Default = initial as string, Resets = initial is string, Choices = [.. options.Distinct()],
+                    Label = label, About = about, Heading = heading, Default = initial as string, Resets = initial is string, Dropdown = true, Choices = [.. options.Distinct()],
                     ChoiceWords = choice => ModConfigWords("ResolveDropdownOption", entry, Array.IndexOf(options, choice)) ?? (string)choice,
                 };
             case "KeyBind":

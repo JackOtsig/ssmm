@@ -78,6 +78,8 @@ static partial class ModPages
         public double Step { get; init; }
         public When Applies { get; init; }
         public bool HostDecides { get; }
+        // Its choices shown as a dropdown, not a button each: asked for by the page, or a dropdown in another library.
+        public bool Dropdown { get; init; }
         // The values to pick from: an enum's, or [AllowedValues]; null for any.
         public IReadOnlyList<object>? Choices { get; init; }
         public bool IsChecklist => Type == typeof(HashSet<string>);
@@ -129,6 +131,12 @@ static partial class ModPages
                 : member.GetCustomAttribute<AllowedValuesAttribute>() is { } allowed ? Allowed(allowed, problem) : null;
             Applies = (When)extras.Get<int>("Applies");
             HostDecides = extras.Get<bool>("HostDecides");
+            Dropdown = extras.Get<bool>("Dropdown");
+            if (Dropdown && Type == typeof(bool) || Dropdown && Choices == null && extras.Get<string>("Choices") == null)
+            {
+                problem($"{Key}: Dropdown is for a setting with choices (an enum, [AllowedValues] or Choices), so it's left out");
+                Dropdown = false;
+            }
             _blocked = Reason(member.DeclaringType, extras.Get<string>("BlockedBy"), Key, "BlockedBy", problem);
 
             var step = extras.Get<double>("Step");

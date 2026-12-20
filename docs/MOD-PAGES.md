@@ -206,7 +206,7 @@ folder's path", under SSMM in the Control Panel, copies where that is.
 | Type | Shown as | Set when |
 |---|---|---|
 | `bool` | On / Off | pressed |
-| an `enum`, or `int`, `float`, `double` or `string` with `[AllowedValues(...)]` | a button per choice | pressed |
+| an `enum`, or `int`, `float`, `double` or `string` with `[AllowedValues(...)]` | a button per choice, or a dropdown with `Setting(Dropdown = true)` | pressed |
 | `int`, `float`, `double` with `[Range(min, max)]` | a slider | let go, not while dragging |
 | `int`, `float`, `double`, `string` | a text box. A null string shows as empty. | Enter, leaving the box, or closing |
 | `Godot.Key` | a button that takes the next key pressed. See [Keys](#keys). | the key is pressed |
@@ -282,6 +282,7 @@ On a setting:
 | `Step` | How far a slider moves at a time, counted from the `[Range]` minimum: from 5 in steps of 25 it stops at 5, 30, 55 and so on. Without it, 1 for an `int` and a hundredth of the range otherwise. |
 | `Applies` | `Applies.NextRun` shows "Applies from your next run." `Applies.Restart` shows "Needs a restart." |
 | `HostDecides` | Shows "In co-op, the host's setting is used." |
+| `Dropdown` | Shows the choices in a dropdown, with a search box when there are many, instead of a button each. For an enum, `[AllowedValues]` or `Choices` with more than a few. |
 | `BlockedBy` | Names a method that says why the setting can't be changed now, or returns null when it can. |
 | `Choices`, `Check` | For [lists made at run time](#lists-made-at-run-time). |
 
@@ -321,7 +322,7 @@ static string? WhyNot(HashSet<string> next) =>
     next.Contains("boss1") || next.Contains("boss2") ? null : "One boss has to stay.";
 ```
 
-**One to pick:** a `string` holding the picked `Value`, shown as a button per choice.
+**One to pick:** a `string` holding the picked `Value`, shown as a button per choice, or as a dropdown with `Dropdown = true`.
 
 ```csharp
 [DisplayName("Waveform"), Setting(Choices = nameof(Waveforms))]
@@ -461,11 +462,12 @@ Later versions of your mod:
 
 ## Versions
 
-This guide is level 3, which SSMM has from 0.3.0. Level 2 came with 0.2.0 and level 1 with 0.1. Pages written for an
+This guide is level 4, which SSMM has from 0.4.0. Level 3 came with 0.3.0, level 2 with 0.2.0 and level 1 with 0.1. Pages written for an
 earlier level work unchanged, and always will.
 
 An older SSMM ignores what it doesn't know:
 
+- **SSMM 0.3** shows a `Dropdown` setting's choices as buttons.
 - **SSMM 0.2 and 0.1** don't know `[SettingsIn]`: those settings aren't shown, and keep the values in your code or
   your own file. They don't show a `Godot.Color`, show a `string` with `Choices` as a text box, and don't accept
   `Key.None`. They never call `SaveSettings`, so a `[JsonIgnore]` property on the page itself should save in its own

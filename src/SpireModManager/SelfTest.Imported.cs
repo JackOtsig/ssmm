@@ -218,7 +218,8 @@ namespace SpireModManager
                 await Press("Head_SmmTestConf", "SettingsButton");
                 await Capture(menu, outDir, "76-imported");
                 await Press("on", "Choices/Choice_False");
-                await Press("mode", "Choices/Choice_Easy");
+                await Press("mode", "Dropdown"); // a dropdown in ModConfig, so one here
+                await Press("Pick_Easy");
                 await Press("key", "KeyRow/ClearKey");
                 await Press("go", "Press");
                 Check("Imported: pressed here, the library has the value, in the type it keeps, and the mod is told", told.SequenceEqual([false, "Easy", 0L, true]), string.Join(", ", told));

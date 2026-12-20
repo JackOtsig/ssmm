@@ -86,6 +86,7 @@ static partial class SelfTest
         [SettingsIn, JsonIgnore] public static Loaded Config => Mine;
         public static bool Ours { get; set; }
         [Setting(Choices = nameof(Waves))] public static string Wave { get; set; } = "gone";
+        [Setting(Choices = nameof(Waves), Dropdown = true)] public static string Sound { get; set; } = "two";
         public static Key Panic { get; set; } = Key.None;
         public static Key Map { get; set; } = Key.F9;
         static IEnumerable<(string Value, string Label, string Group)> Waves() => Files.Select(f => (f, f.ToUpperInvariant(), ""));
@@ -99,7 +100,7 @@ static partial class SelfTest
 
         public static void Fresh(Loaded mine)
         {
-            (Mine, Ours, Wave, Panic, Map, CantSave, Files) = (mine, false, "gone", Key.None, Key.F9, false, ["one", "two"]);
+            (Mine, Ours, Wave, Sound, Panic, Map, CantSave, Files) = (mine, false, "gone", "two", Key.None, Key.F9, false, ["one", "two"]);
             Calls.Clear();
         }
     }
@@ -121,6 +122,7 @@ static partial class SelfTest
         [AllowedValues("a", "b"), Setting(Choices = nameof(Some))] public static string Both { get; set; } = "a";
         [Range(0, 100)] public static int Over { get; set; } = 300;
         [Range(0, 100), JsonIgnore] public static int Theirs { get; set; } = 300;
+        [Setting(Dropdown = true)] public static bool Flag { get; set; }
         static IEnumerable<(string, string, string)> Some() => [];
     }
 
@@ -172,7 +174,7 @@ static partial class SelfTest
         Check("Level 3: labelled with their names in words; the page's own labels are as they were", Of(page, "Options.extraPotionSlots").Label == "Extra Potion Slots" && Of(page, "Options.map_tint").Label == "Map Tint"
             && Of(page, "after").Label == "after", $"{Of(page, "Options.map_tint").Label}, {Of(page, "after").Label}");
         Check("Level 3: under the page's heading for them, or their own", Of(page, "Options.FastMap").Heading == "Tuning" && Of(page, "Options.Allowed").Heading == "Rooms" && Of(page, "Config.Shown").Heading == null);
-        Check("Level 3: MenuApi is the level before a source is asked for", ThreePage.ApiAtSource == 3, $"{ThreePage.ApiAtSource}");
+        Check("Level 3: MenuApi is the level before a source is asked for", ThreePage.ApiAtSource == ModPages.Level, $"{ThreePage.ApiAtSource}");
 
         // Who saves.
         var told = ThreePage.Told;
@@ -265,8 +267,8 @@ static partial class SelfTest
         var late = ModPages.Read(Made("SmmTestLateBad"), typeof(LateBadPage), backups);
         string[] lateExpected = ["SaveSettings: never called; it has to be static void SaveSettings()", "SettingsSaved: never called; did you mean SaveSettings?",
             "Lost: Choices names Nowhere, which has to be a static method that takes nothing and returns IEnumerable<(string Value, string Label, string Group)>",
-            "Number: Choices is for a string or a HashSet<string>, so it's left out", "Both: Choices is left out, because it has [AllowedValues]", "Over: its own default (300) isn't a value it takes"];
-        Check("Level 3: slips with saving and lists are said", late?.Problems.Order().SequenceEqual(lateExpected.Order()) == true && late.Settings.Count == 5, string.Join(" | ", late?.Problems ?? []));
+            "Number: Choices is for a string or a HashSet<string>, so it's left out", "Both: Choices is left out, because it has [AllowedValues]", "Over: its own default (300) isn't a value it takes", "Flag: Dropdown is for a setting with choices (an enum, [AllowedValues] or Choices), so it's left out"];
+        Check("Level 3: slips with saving and lists are said", late?.Problems.Order().SequenceEqual(lateExpected.Order()) == true && late.Settings.Count == 6, string.Join(" | ", late?.Problems ?? []));
 
         // Co-op: the game lets players with and without us play together only while this holds.
         Check("Co-op: only who wants it needs it: the manifest says so, and nothing of ours is in the game's data or its messages",
@@ -339,6 +341,43 @@ static partial class SelfTest
             await Wait(menu, 0.2);
             Check("Mod settings: the list is asked for again when it's opened", Picks() == "\u2713 TWO, THREE", Picks());
             Check("Mod settings: only a key that can be none has Clear", Get<Button>("Panic", "KeyRow/Key")?.Text == "None" && Get<Button>("Panic", "KeyRow/ClearKey") is { Disabled: true } && Get<Button>("Map", "Key") != null);
+
+            // A dropdown, where the page asks for one; the same many choices without the flag stay buttons.
+            LoadedPage.Files = ["one", "two", "three", "four", "five", "six"];
+            (LoadedPage.Wave, LoadedPage.Sound) = ("two", "two");
+            ControlPanel.ShowSettings(screen, loaded);
+            await Wait(menu, 0.2);
+            Check("Mod settings: Dropdown shows the chosen one in a button; without it, six choices are still a button each", Get<Button>("Sound", "Dropdown")?.Text.StartsWith("TWO") == true
+                && Get<Node>("Wave", "Choices")?.GetChildCount() == 6 && Get<Node>("Wave", "Dropdown") == null, Get<Button>("Sound", "Dropdown")?.Text ?? "none");
+            if (Get<Button>("Sound", "Dropdown") is { } dropdown)
+                Click(dropdown);
+            await Wait(menu, 0.3);
+            await Capture(menu, outDir, "78-dropdown");
+            var picks = Dialog()?.FindChildren("Pick_*", "Button", true, false).OfType<Button>().Select(b => b.Text).ToList() ?? [];
+            Check("Mod settings: the dropdown lists every choice, the chosen one ticked", picks.SequenceEqual(["ONE", "✓ TWO", "THREE", "FOUR", "FIVE", "SIX"]), string.Join(", ", picks));
+            if (Dialog()?.FindChild("Pick_five", owned: false) is BaseButton five)
+                Click(five);
+            await Wait(menu, 0.3);
+            Check("Mod settings: picking one sets it and goes back to the settings", LoadedPage.Sound == "five" && Get<Button>("Sound", "Dropdown")?.Text.StartsWith("FIVE") == true,
+                $"{LoadedPage.Sound}, {Get<Button>("Sound", "Dropdown")?.Text}");
+            LoadedPage.Files = [.. Enumerable.Range(1, 14).Select(n => $"file{n}")];
+            ControlPanel.ShowSettings(screen, loaded);
+            await Wait(menu, 0.2);
+            if (Get<Button>("Sound", "Dropdown") is { } longer)
+                Click(longer);
+            await Wait(menu, 0.3);
+            Check("Mod settings: a long dropdown has a search box, and what isn't a choice any more is still listed", Dialog()?.FindChild("Find", owned: false) is LineEdit
+                && Dialog()?.FindChild("Pick_five", owned: false) is Button, Dialog()?.FindChild("Find", owned: false)?.GetType().Name ?? "no box");
+            if (Dialog()?.FindChild("Find", owned: false) is LineEdit find)
+            {
+                find.Text = "file1";
+                find.EmitSignal(LineEdit.SignalName.TextChanged, find.Text);
+                Check("Mod settings: searching a dropdown leaves what matches", Dialog()?.FindChildren("Pick_*", "Button", true, false).OfType<Button>().Count(b => b.Visible) == 6);
+            }
+            if (Dialog()?.FindChild("BackButton", owned: false) is BaseButton back)
+                Click(back);
+            await Wait(menu, 0.3);
+            Check("Mod settings: Back from a dropdown changes nothing", LoadedPage.Sound == "five" && Get<Button>("Sound", "Dropdown") != null);
         }
         finally
         {
