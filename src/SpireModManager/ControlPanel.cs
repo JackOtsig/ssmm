@@ -97,6 +97,8 @@ static partial class ControlPanel
             return;
         var mods = Listed();
         var found = new List<(Control Row, string[] Texts)>();
+        // Ours, but about playing and not about mods: under every mod's, set apart.
+        var players = ModPages.All.FirstOrDefault(p => p.Id == ModEntry.ModId)?.Actions.FirstOrDefault(a => a.Key == nameof(ModMenuPage.FindPlayers));
         foreach (var mod in mods)
         {
             var head = Row($"Head_{mod.Id}");
@@ -104,9 +106,9 @@ static partial class ControlPanel
             if (mod.Settings is { } open)
                 head.AddChild(Button("SPIRE_MOD_MANAGER.SETTINGS", () => open(owner), "SettingsButton"));
             frame.Rows.AddChild(head);
-            string[] actions = [.. mod.Page?.Actions.Select(a => mod.Page.Say(a.Label)) ?? []];
+            string[] actions = [.. mod.Page?.Actions.Where(a => a != players).Select(a => mod.Page.Say(a.Label)) ?? []];
             found.Add((head, [mod.Name, .. actions]));
-            foreach (var action in mod.Page?.Actions ?? [])
+            foreach (var action in mod.Page?.Actions.Where(a => a != players) ?? [])
                 if (mod.Page is { } page)
                 {
                     var row = ActionRow(owner, page, action);
@@ -122,6 +124,12 @@ static partial class ControlPanel
             });
         if (mods.All(m => m.Id == ModEntry.ModId))
             frame.Rows.AddChild(Words(Menus.Text("SPIRE_MOD_MANAGER.CONTROL_PANEL_NONE"), Small));
+        if (players != null && ModPages.All.FirstOrDefault(p => p.Id == ModEntry.ModId) is { } ours)
+            foreach (var row in new[] { new HSeparator { Name = "LastLine" }, ActionRow(owner, ours, players) })
+            {
+                frame.Rows.AddChild(row);
+                found.Add((row, [ours.Say(players.Label)]));
+            }
         frame.Buttons.AddChild(Button("SPIRE_MOD_MANAGER.CLOSE", () => Close(), "CloseButton", Kind.Cancel));
         frame.Ready();
     }
