@@ -3,6 +3,10 @@
 What changed in each Workshop release, for players. Each version's first line is its Workshop change note
 (`changeNote` in `workshop/workshop.json`), word for word.
 
+## SSMM 0.4.1 (2026-12-29)
+
+- added a button to find co-op players on our Discord. It's under SSMM in the Control Panel
+
 ## SSMM 0.4.0 (2026-12-20)
 
 - a mod's settings page can show a long list of choices as a dropdown, with a search box when the list is long

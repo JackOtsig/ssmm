@@ -67,7 +67,7 @@ static partial class SelfTest
         Check("Mod pages: a label is the [DisplayName], in the mod's own translation, or the property's name in words",
             page.Say(Of(page, "SkipIntro").Label) == "Skip the opening" && Of(page, "ExtraCards").Label == "Extra Cards", Of(page, "ExtraCards").Label);
         Check("Mod pages: the mod is told once its settings are loaded; nothing is written until one changes", MadePage.Told == 1 && !File.Exists(page.File), $"told {MadePage.Told}");
-        Check("Mod pages: our own page is read as any mod's is", ModPages.All.Any(p => p.Id == ModEntry.ModId && p.Actions.Count == 2), string.Join(", ", ModPages.All.Select(p => p.Id)));
+        Check("Mod pages: our own page is read as any mod's is", ModPages.All.Any(p => p.Id == ModEntry.ModId && p.Actions.Count == 3), string.Join(", ", ModPages.All.Select(p => p.Id)));
         Check("Mod pages: the mod report names the game's version and our mod", ModMenuPage.Report() is var report && report.StartsWith("Slay the Spire 2 v") && report.Contains(ModEntry.ModId),
             ModMenuPage.Report().Split('\n')[0]);
 
@@ -125,6 +125,7 @@ static partial class SelfTest
             }
             var open = screen.GetNodeOrNull<Control>(ControlPanel.ButtonName);
             Check("Control Panel: its button is on our page", open is { Visible: true }, $"{open}");
+            await TestFindPlayers(menu, screen, outDir);
             if (open is MegaCrit.Sts2.Core.Nodes.GodotExtensions.NButton opener)
                 Click(opener);
             else

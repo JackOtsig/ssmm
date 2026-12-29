@@ -195,7 +195,7 @@ Pages are read once, when the game starts, so restart it after you rebuild. To c
 in the log for this line, which names every mod with a page by its id:
 
 ```
-[INFO] [SSMM] Mod pages: YourMod (3 settings, 1 actions), SSMM (0 settings, 2 actions)
+[INFO] [SSMM] Mod pages: YourMod (3 settings, 1 actions), SSMM (0 settings, 3 actions)
 ```
 
 The log is `godot.log` in the game's `logs` folder (`%APPDATA%\SlayTheSpire2\logs` on Windows). "Copy the log
