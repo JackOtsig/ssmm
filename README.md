@@ -2,7 +2,7 @@
 
 [Get it on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3852639375).
 
-![The Control Panel](workshop/previews/2-control-panel.jpg)
+![The Control Panel](workshop/image.png)
 
 A Slay the Spire 2 mod that replaces the game's modding page. It's a fork of
 [Spire Mod Manager](https://github.com/jciurc/spire-mod-manager) by symphony (jciurc), used under the MIT license.
